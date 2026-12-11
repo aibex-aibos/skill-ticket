@@ -44,7 +44,7 @@ Welcher Weg gilt, sagt der Satz. Bei `/ticket` ohne Text fragst du mit dem Auswa
 
 ## Format eines Tickets
 
-Dateiname `YYYY-MM-DD-HHMM <kurztitel>.md`. Gibt es den Namen schon, hängst du ` 2`, ` 3` … an.
+Dateiname `YYYY-MM-DD-HHMM <kurztitel>.md`. Der Dateiname enthält den Kurztitel wörtlich, mit Umlauten und ß, z. B. `2026-12-12-0921 Übersicht nach Datum sortieren.md`, nie `Uebersicht`. Gibt es den Namen schon, hängst du ` 2`, ` 3` … an.
 
 ```markdown
 ---
