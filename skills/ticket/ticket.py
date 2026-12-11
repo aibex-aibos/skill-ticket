@@ -159,8 +159,157 @@ def project_packages(project):
 
 # ---------------------------------------------------------------- Befehle
 
+def write_atomic(path, text, mode=None):
+    """Schreibt über eine temporäre Datei im selben Ordner und os.replace (Spec 04)."""
+    path = Path(path)
+    tmp = path.with_name(f".{path.name}.tmp-{os.getpid()}")
+    try:
+        with open(tmp, "w", encoding="utf-8", newline="") as f:
+            f.write(text)
+        if mode is not None:
+            os.chmod(tmp, mode)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+        raise
+
+
+def copy_target(drawer, workspace_name, project_field, filename):
+    """Pfad der Kopie (Spec 02, *Ort der Kopie*) oder None, wenn er unsicher ist."""
+    base = drawer / workspace_name
+    if "/" in workspace_name or workspace_name in ("", ".", ".."):
+        return None
+    project = project_field.strip() or "."
+    if project.startswith("/") or ".." in Path(project).parts:
+        return None
+    target = base if project == "." else base / project
+    target = target / filename
+    try:
+        target.resolve().relative_to(base.resolve())
+    except ValueError:
+        return None
+    return target
+
+
+MSG_NO_WRITE = "Workspace {name} hat keine Schreibrechte für das Ticket-System, das sollte geändert werden"
+MSG_UNREACHABLE = "Workspace {name} ist nicht erreichbar ({state})"
+
+
 def cmd_collect(args):
-    raise Usage("collect: not implemented yet")
+    project = check_project(args.project)
+    packages = project_packages(project)
+    if not packages:
+        raise Usage(f"no package under {project / '@Package'}")
+    if args.package:
+        if args.package not in packages:
+            raise Usage(f"no package {args.package} under {project / '@Package'}")
+        packages = [args.package]
+    workspaces = load_workspaces()
+
+    collected_at = time.strftime("%Y-%m-%dT%H:%M:%S%z")
+    collected_at = f"{collected_at[:-2]}:{collected_at[-2:]}"
+    drawer = project / MAILBOX
+    mark_lines = ["status: aufgenommen", f"collected: {collected_at}"]
+
+    out = [f"Collect {project.name} — {collected_at}", f"Packages: {', '.join(packages)}", ""]
+    messages, notes = [], []
+    totals = {"collected": 0, "copy only": 0, "already copied": 0}
+
+    for ws in workspaces:
+        name = str(ws["name"])
+        state = str(ws.get("state", ""))
+        box = Path(ws["path"]) / MAILBOX
+        if state != "ok":
+            messages.append(MSG_UNREACHABLE.format(name=name, state=state or "unknown"))
+            continue
+        if not box.exists():
+            continue
+        try:
+            files = sorted(p for p in box.iterdir() if p.suffix == ".md" and p.is_file())
+        except OSError as exc:
+            messages.append(MSG_UNREACHABLE.format(name=name, state=f"unreadable: {exc.strerror}"))
+            continue
+
+        rows, counts, no_write = [], {k: 0 for k in totals}, False
+        box_writable = os.access(box, os.W_OK)
+        for path in files:
+            try:
+                text = read_text(path)
+            except (OSError, UnicodeDecodeError) as exc:
+                notes.append(f"{name}/{path.name}: unreadable ({exc}), skipped")
+                continue
+            fm = parse_frontmatter(text)
+            if not fm or not fm.get("type") or not fm.get("package"):
+                continue
+            if "status" in fm or fm["package"] not in packages:
+                continue
+            writable = box_writable and os.access(path, os.W_OK)
+            target = copy_target(drawer, name, fm.get("project", "."), path.name)
+            if target is None:
+                notes.append(f"{name}/{path.name}: unsafe project '{fm.get('project', '')}', skipped")
+                continue
+
+            copied_now = False
+            if not target.exists():
+                target.parent.mkdir(parents=True, exist_ok=True)
+                copy = insert_before_close(text, [f"workspace: {name}"] + mark_lines)
+                write_atomic(target, copy)
+                copied_now = True
+
+            marked = False
+            if writable:
+                try:
+                    mode = stat_mode(path)
+                    write_atomic(path, insert_before_close(text, mark_lines), mode)
+                    marked = True
+                except OSError:
+                    marked = False
+            if not marked:
+                no_write = True
+
+            if not copied_now:
+                label = "already copied"
+            elif marked:
+                label = "collected"
+            else:
+                label = "copy only"
+            counts[label] += 1
+            rel = target.relative_to(project)
+            rows.append(f"  {label}  {fm['type']}  {fm['package']}  {path.stem}  -> {rel}")
+
+        if rows:
+            out.append(f"Workspace {name}: {counts['collected']} collected, "
+                       f"{counts['copy only']} copy only, {counts['already copied']} already copied")
+            out.extend(rows)
+            for k in totals:
+                totals[k] += counts[k]
+        if no_write:
+            messages.append(MSG_NO_WRITE.format(name=name))
+
+    if out[-1] != "":
+        out.append("")
+    if messages:
+        out.append("Messages")
+        out.extend(f"- {m}" for m in messages)
+        out.append("")
+    if notes:
+        out.append("Notes")
+        out.extend(f"- {n}" for n in notes)
+        out.append("")
+    total = sum(totals.values())
+    elapsed = time.monotonic() - args.start
+    out.append(f"Result: {total} tickets ({totals['collected']} collected, "
+               f"{totals['copy only']} copy only, {totals['already copied']} already copied) "
+               f"in {elapsed:.2f} s")
+    print("\n".join(out))
+    return EXIT_OK
+
+
+def stat_mode(path):
+    return os.stat(path).st_mode & 0o7777
 
 
 def cmd_overview(args):
