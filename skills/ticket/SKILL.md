@@ -88,7 +88,15 @@ Der Aufruf gilt als Auftrag (*Grenzen*, 5). Ziel ist ein Ticket ohne Rückfrage.
 5. **Vault-Root** bestimmen (*Begriffe*). Gibt es keine, schreibst du nichts und sagst das in einem Satz.
 6. **Schreiben:** Liegt die Vault-Root außerhalb des Projekts der Session, sag vorher in einem Satz: „Claude Code kann gleich um eine Freigabe für die Vault-Root bitten; das ist eine Frage des Hosts.“ Fehlt `<vault-root>/@/@!Ticket/`, leg es an. Dann schreib die Datei mit dem Write-Werkzeug. Committen tust du nicht.
 7. **Kurzzusammenfassung**, höchstens fünf Zeilen: Pfad, Typ, Baustein mit Version, Kurztitel, ein Satz Inhalt. Dazu der Satz: Erst mit dem Sync der Vault-Root ist das Ticket gesichert und erreicht andere Rechner.
-8. **Frage** im Auswahlwerkzeug: „Ticket anschauen?“ mit den Optionen „Überspringen (Empfohlen)“ und „Ticket anschauen“. Übergeht der User die Frage, ist das Ticket fertig. Bei „Ticket anschauen“ zeigst du die Datei. Sagt der User, was anders sein soll, änderst du die Datei mit Edit und zeigst die Änderung; diese Änderung am eigenen neuen Ticket deckt der Auftrag.
+8. **Frage** im Auswahlwerkzeug: „Ticket anschauen?“ mit den Optionen „Überspringen (Empfohlen)“ und „Ticket anschauen“. Kennt der Host kein Auswahlwerkzeug (etwa headless) oder wird der Aufruf abgelehnt, schreibst du die Frage als letzte Zeilen deiner Antwort genau so:
+
+   ```
+   Ticket anschauen?
+   1. Überspringen (Empfohlen)
+   2. Ticket anschauen
+   ```
+
+   Übergeht der User die Frage, ist das Ticket fertig. Bei „Ticket anschauen“ zeigst du die Datei. Sagt der User, was anders sein soll, änderst du die Datei mit Edit und zeigst die Änderung; diese Änderung am eigenen neuen Ticket deckt der Auftrag.
 
 Danach bietest du den Sync an (*Sync anbieten*).
 
