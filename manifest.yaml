@@ -1,5 +1,5 @@
 name: skill-ticket
-version: 0.1.0-rc5
+version: 0.1.0-rc6
 type: skill
 description: Setzt Tickets an AIBOS-Pakete ab, sammelt sie aus allen Workspaces ins Konzeptprojekt und zeigt die offenen.
 requires:
