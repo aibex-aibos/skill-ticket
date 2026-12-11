@@ -75,13 +75,13 @@ Typwort je Typ: `improvement` = *Wunsch*, `bug` = *Fehler*, `question` = *Frage*
 
 Der Aufruf gilt als Auftrag (*Grenzen*, 5). Ziel ist ein Ticket ohne Rückfrage. Jeder Aufruf legt eine neue Datei an, auch wenn ein gleiches Ticket schon im Postfach liegt; du prüfst nicht auf Duplikate.
 
-1. **Baustein** aus dem Satz, z. B. „für Anja“, „für skill-memo“, „für den Skill memo“:
-   - **Paket:** in den Masterspaces der Kette, vom Projekt der Session bis zur Vault-Root, in `@/@!Package/<paket>/`: als Paketname, als Assistent unter `assistants/<name>/` oder als Skill unter `skills/<name>/`. Der Assistent dieser Session (`<aibos-assistant name="…">`) gehört zu dem Paket, das ihn liefert.
-   - **Version:** aus der nächstgelegenen `.aibos/lock.yaml` der Kette, die das Paket nennt. Lies jede `lock.yaml` einzeln mit Read über ihren vollen Pfad, vom Projekt der Session aufwärts, und hör beim ersten Fund auf. Für den Assistenten der Session gilt `version` aus `<aibos-assistant … version="…">`.
-   - **Paket im Konzeptprojekt:** Liegt das Paket unter `@Package/<paket>/manifest.yaml` eines Projekts der Kette und nennt keine `lock.yaml` es, gilt `version` aus diesem Manifest ohne Endung `-rc<n>`.
-   - **Lokaler Blueprint** (`@/@!Skill/<name>/`, `@/@!Assistant/<name>/`): `package: local:<name>`, `version` aus dem Frontmatter von `SKILL.md` bzw. `ASSISTANT.md`.
-   - **element** nur, wenn das Paket mehrere Elemente hat und der Satz eines davon meint.
-   - **Nur wenn der Baustein mehrdeutig ist oder fehlt, fragst du**, mit den Kandidaten als Optionen.
+1. **Baustein** aus dem Satz, z. B. „für Anja“, „für skill-memo“, „für den Skill memo“. `<name>` ist der Name aus dem Satz. Die Kette sind das Projekt der Session und jeder Ordner mit `@/` darüber bis zur Vault-Root. Du suchst in dieser **festen Reihenfolge**, je Fundort ein eigener Aufruf mit vollem Pfad, und hörst beim ersten Treffer auf. Mit `grep -r` über ganze Ordner suchst du nie.
+   1. **Assistent der Session:** Meint der Satz ihn (`<aibos-assistant name="…">`), gilt das Paket, das ihn liefert, mit `version` aus `<aibos-assistant … version="…">`.
+   2. **Paket im Konzeptprojekt:** für jeden Ordner der Kette, beim Projekt der Session beginnend, `ls "<ordner>/@Package"`. Gibt es dort `<name>/`, liest du `<ordner>/@Package/<name>/manifest.yaml` mit Read. Ist das ein Treffer, gilt die Version aus der ersten `.aibos/lock.yaml` der Kette, die das Paket nennt (wie in Schritt 1.3), sonst `version` aus diesem Manifest ohne Endung `-rc<n>`. Beispiel: Im Projekt `P-Probe-Ticket` mit `@Package/test-ticket-a/manifest.yaml` (`version: 0.1.0`) und einer `lock.yaml` nur mit `skill-ticket` ist es `package: test-ticket-a`, `version: 0.1.0`.
+   3. **Geholte Pakete:** für jeden Ordner der Kette `ls "<ordner>/@/@!Package"`. `<name>` kann der Paketname sein, ein Assistent unter `assistants/<name>/` oder ein Skill unter `skills/<name>/`. Die Version kommt aus der nächstgelegenen `.aibos/lock.yaml` der Kette, die das Paket nennt. Jede `lock.yaml` liest du einzeln mit Read über ihren vollen Pfad, vom Projekt der Session aufwärts.
+   4. **Lokaler Blueprint:** `ls "<ordner>/@/@!Skill"` und `ls "<ordner>/@/@!Assistant"`. Gibt es `<name>/`, gilt `package: local:<name>` mit `version` aus dem Frontmatter von `SKILL.md` bzw. `ASSISTANT.md`.
+
+   **element** setzt du nur, wenn das Paket mehrere Elemente hat und der Satz eines davon meint. **Nur wenn alle vier Fundorte nichts ergeben oder mehrere passen, fragst du**, mit den Kandidaten als Optionen.
 2. **Typ** setzt du ohne Frage: „Fehler melden an“ und alles, wo etwas falsch läuft oder fehlt, ist `bug`; eine Frage ist `question`; etwas, das zu tun ist, ist `task`; sonst `improvement`.
 3. **Inhalt** aus dem Satz: der erste Abschnitt mit dem Typwort, Beispiel und Abgrenzung, wenn der Satz sie hergibt, sonst „—“. Der Kurztitel hat höchstens 60 Zeichen.
 4. **Autor** aus `git config user.name`, sonst leer. **Datum und Uhrzeit** mit `date +%Y-%m-%d-%H%M`, nie geschätzt; `date` ist der Tag daraus.
