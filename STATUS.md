@@ -8,7 +8,7 @@ Umsetzungsplan: Memo 20 im Konzeptprojekt `MST-Ticket`, freigegeben in Memo 21.
 | 2 | `ticket.py`: Grundlagen | ☑ | Argumente, Frontmatter, Workspace-Liste mit Umlenkung, Exit 2/3; 14 Unit-Tests grün (`MST-Ticket/@Test/test_ticket.py`) |
 | 3 | `ticket.py collect` | ☑ | Markieren, Kopie, Ort, unsichere Pfade, Schreibrecht, `os.replace`, Bericht mit Laufzeit; 27 Unit-Tests grün |
 | 4 | `ticket.py overview` | ☑ | Gruppen, Spalten, Kürzen auf 45 Zeichen, Sortierung, `--type`, `Result`; 36 Unit-Tests grün |
-| 5 | `SKILL.md` | ☐ | |
+| 5 | `SKILL.md` | ☑ | Frontmatter, Fragen (R10), `aibos` (R9), Skript mit wörtlichem Pfad, `new` mit S15, `collect` mit C1–C3, `overview`, Grenzen 1–7 wörtlich; Abgleich mit Spec 01 ohne Fehlstelle |
 | 6 | `README.md` | ☐ | |
 | 7 | `@Test/setup.py` (Konzeptprojekt) | ☐ | |
 | 8 | Gesamtprüfung | ☐ | |
