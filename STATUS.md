@@ -12,4 +12,4 @@ Umsetzungsplan: Memo 20 im Konzeptprojekt `MST-Ticket`, freigegeben in Memo 21.
 | 6 | `README.md` | ☑ | Zweck, Voraussetzung, Holen, Freigaben des Hosts (`python3 -I`), Aufrufe, Sammeln mit Tabelle, neben `skill-improve`, Testhilfe `SKILL_TICKET_HOME`, Lizenz |
 | 7 | `@Test/setup.py` (Konzeptprojekt) | ☑ | `setup`, `fetch`, `cleanup` (Konzept-Commit 8ee838c); trocken im Scratchpad: Schritt 1 des Abnahmetests erfüllt, echte `workspaces.yaml` und Postfächer unverändert |
 | 8 | Gesamtprüfung | ☑ | `anja-pruefen` über das ganze Paket, Maßstab AIBOS und Paket-Spec: ein Fund, behoben (`__pycache__` seit Schritt 2 mitcommittet, entfernt in 3ace5fd; Ursache im Unit-Test behoben); danach ohne Befund, 36 Unit-Tests grün |
-| 9 | Probe und Release-Kandidat `v0.1.0-rc1` | ☐ | |
+| 9 | Probe und Release-Kandidat `v0.1.0-rc1` | ☑ | `version: 0.1.0-rc1` im Manifest, `SKILL.md` bleibt bei 0.1.0; Tag `v0.1.0-rc1`; Probe mit `setup.py` im Bericht nach Schritt 9 (Konzeptprojekt) |
