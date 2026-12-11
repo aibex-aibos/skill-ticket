@@ -12,9 +12,9 @@ description: >
 
 # Tickets — ticket
 
-**Fragen:** Jede Frage mit Optionen stellst du mit dem Auswahlwerkzeug, nie als Liste im Text. In Claude Code lädst du es zu Beginn mit `ToolSearch` und `select:AskUserQuestion`, noch bevor du die erste Frage stellst. Die erste Option ist die Empfehlung mit „(Empfohlen)“, jede Option nennt kurz ihre Folge. Eine nummerierte Liste derselben Form gibt es nur, nachdem ein Aufruf abgelehnt wurde, etwa headless.
+**Fragen:** Jede Frage mit Optionen stellst du mit dem Auswahlwerkzeug, nie als Liste im Text. In Claude Code lädst du es zu Beginn mit `ToolSearch` und `select:AskUserQuestion`, noch bevor du die erste Frage stellst. Die erste Option ist die Empfehlung mit „(Empfohlen)“, jede Option nennt kurz ihre Folge. Eine nummerierte Liste derselben Form gibt es nur, nachdem ein Aufruf abgelehnt wurde oder wenn der Host kein Auswahlwerkzeug kennt, etwa headless; dann steht die Frage sofort als nummerierte Liste, nie als bloßer Satz.
 
-**Arbeitsweise:** Arbeite mit absoluten Pfaden, wechsle nie mit `cd`. Dateien findest du mit `ls` und liest sie mit Read über den vollen Pfad, nie mit Glob: Unter Pfaden mit `§` findet Glob vorhandene Dateien nicht verlässlich. Rufe `aibos` über den Weiterleiter auf: mit dem absoluten Pfad aus dem Block `<aibos-kernel-skills>` deines Master-Kontexts, als einzelnen Befehl ohne `cd`, `;`, `&&`, `|` oder Umleitung.
+**Arbeitsweise:** Arbeite mit absoluten Pfaden, wechsle nie mit `cd`. Jeder Bash-Befehl steht einzeln, ohne `;`, `&&` oder `|`, z. B. `date +%Y-%m-%d-%H%M` und `git config user.name` als zwei Aufrufe. Dateien findest du mit `ls` und liest sie mit Read über den vollen Pfad, nie mit Glob: Unter Pfaden mit `§` findet Glob vorhandene Dateien nicht verlässlich. Rufe `aibos` über den Weiterleiter auf: mit dem absoluten Pfad aus dem Block `<aibos-kernel-skills>` deines Master-Kontexts, als einzelnen Befehl ohne `cd`, `;`, `&&`, `|` oder Umleitung.
 
 **Skript:** `collect` und `overview` laufen über `ticket.py` in deinem Skill-Ordner. Den Pfad dieses Ordners nennt die Zeile „Base directory for this skill“ beim Laden des Skills; nach dem Registrieren ist es `<projekt>/.claude/skills/ticket/`. Setz diesen Pfad in jeden Aufruf wörtlich ein, als einzelnen Befehl ohne `cd`, `;`, `&&`, `|` oder Umleitung, z. B. `python3 -I /Users/anna/Workspace/§Beispiel/M-Konzept/.claude/skills/ticket/ticket.py overview --project "/Users/anna/Workspace/§Beispiel/M-Konzept"`. Ein Platzhalter wie `<ordner>` in dieser Anleitung steht immer für diesen Pfad, nie wörtlich im Befehl. Claude Code fragt beim ersten Aufruf nach einer Freigabe für `python3`; das ist eine Frage des Hosts.
 
@@ -73,7 +73,7 @@ Typwort je Typ: `improvement` = *Wunsch*, `bug` = *Fehler*, `question` = *Frage*
 
 ## /ticket new
 
-Der Aufruf gilt als Auftrag (*Grenzen*, 5). Ziel ist ein Ticket ohne Rückfrage.
+Der Aufruf gilt als Auftrag (*Grenzen*, 5). Ziel ist ein Ticket ohne Rückfrage. Jeder Aufruf legt eine neue Datei an, auch wenn ein gleiches Ticket schon im Postfach liegt; du prüfst nicht auf Duplikate.
 
 1. **Baustein** aus dem Satz, z. B. „für Anja“, „für skill-memo“, „für den Skill memo“:
    - **Paket:** in den Masterspaces der Kette, vom Projekt der Session bis zur Vault-Root, in `@/@!Package/<paket>/`: als Paketname, als Assistent unter `assistants/<name>/` oder als Skill unter `skills/<name>/`. Der Assistent dieser Session (`<aibos-assistant name="…">`) gehört zu dem Paket, das ihn liefert.
