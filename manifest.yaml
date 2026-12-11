@@ -1,0 +1,9 @@
+name: skill-ticket
+version: 0.1.0
+type: skill
+description: Setzt Tickets an AIBOS-Pakete ab, sammelt sie aus allen Workspaces ins Konzeptprojekt und zeigt die offenen.
+requires:
+  aibos: ">=0.8,<1.0"
+contents:
+  skills: [ticket]
+license: Apache-2.0

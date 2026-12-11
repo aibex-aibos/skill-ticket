@@ -1,0 +1,15 @@
+# skill-ticket 0.1.0 — Stand des Umsetzungsplans
+
+Umsetzungsplan: Memo 20 im Konzeptprojekt `MST-Ticket`, freigegeben in Memo 21.
+
+| # | Schritt | Stand | Ergebnis |
+|---|---|---|---|
+| 1 | Paket-Repo anlegen | ☑ | `manifest.yaml`, `LICENSE`, `NOTICE`, `README.md` (Gerüst), `STATUS.md`; `/@Package/` in der `.gitignore` des Konzeptprojekts |
+| 2 | `ticket.py`: Grundlagen | ☐ | |
+| 3 | `ticket.py collect` | ☐ | |
+| 4 | `ticket.py overview` | ☐ | |
+| 5 | `SKILL.md` | ☐ | |
+| 6 | `README.md` | ☐ | |
+| 7 | `@Test/setup.py` (Konzeptprojekt) | ☐ | |
+| 8 | Gesamtprüfung | ☐ | |
+| 9 | Probe und Release-Kandidat `v0.1.0-rc1` | ☐ | |
