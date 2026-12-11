@@ -17,3 +17,4 @@ Umsetzungsplan: Memo 20 im Konzeptprojekt `MST-Ticket`, freigegeben in Memo 21.
 Nach der Abnahme von `v0.1.0-rc1` (Memo 30): Befunde B3, B4, B7 in `SKILL.md` behoben (Memo 31, F43), Kandidat `v0.1.0-rc2`.
 Nach der Abnahme von `v0.1.0-rc2` (Memo 33): Befund B8 in `SKILL.md` behoben (Memo 34, F47), Kandidat `v0.1.0-rc3`.
 Nach der Abnahme von `v0.1.0-rc3` (Memo 35): Befund B9 in `SKILL.md` behoben (Memo 36, F48), Kandidat `v0.1.0-rc4`.
+Nach der Abnahme von `v0.1.0-rc4` (Memo 37): Befund B10 behoben, `ticket.py new-path` bestimmt den freien Dateinamen (Memo 38, F49), Kandidat `v0.1.0-rc5`.

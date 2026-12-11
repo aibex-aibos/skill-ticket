@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""ticket.py — collect und overview für den Skill ticket (skill-ticket, Spec 04).
+"""ticket.py — new-path, collect und overview für den Skill ticket (skill-ticket, Spec 04).
 
 Aufruf:
+    python3 -I ticket.py new-path --vault-root <pfad> --stamp <YYYY-MM-DD-HHMM> --title <kurztitel>
     python3 -I ticket.py collect  --project <pfad> [--package <paket>]
     python3 -I ticket.py overview --project <pfad> [--type <typ>]
 
@@ -15,6 +16,7 @@ import re
 import subprocess
 import sys
 import time
+import unicodedata
 from pathlib import Path
 
 EXIT_OK = 0
@@ -313,6 +315,41 @@ def stat_mode(path):
     return os.stat(path).st_mode & 0o7777
 
 
+STAMP = re.compile(r"^\d{4}-\d{2}-\d{2}-\d{4}$")
+TITLE_MAX = 60
+FREE_TRIES = 1000
+
+
+def cmd_new_path(args):
+    """Erster freier Pfad für ein neues Ticket im Postfach (Spec 02, *Dateiname*; Memo 38, B10).
+
+    Schreibt nichts. Der Kurztitel bleibt wörtlich (NFC), mit Umlauten und ß.
+    """
+    root = Path(args.vault_root)
+    if not root.is_absolute():
+        raise Usage(f"--vault-root must be an absolute path: {args.vault_root}")
+    if not root.is_dir():
+        raise Usage(f"not a folder: {args.vault_root}")
+    if not STAMP.match(args.stamp):
+        raise Usage(f"--stamp must look like YYYY-MM-DD-HHMM: {args.stamp}")
+    title = unicodedata.normalize("NFC", " ".join(args.title.split()))
+    if not title:
+        raise Usage("--title is empty")
+    if len(title) > TITLE_MAX:
+        raise Usage(f"--title has more than {TITLE_MAX} characters")
+    if "/" in title or "\\" in title or "\0" in title or title.startswith("."):
+        raise Usage(f"--title is not usable in a file name: {args.title}")
+    box = root / MAILBOX
+    base = f"{args.stamp} {title}"
+    for n in range(1, FREE_TRIES + 1):
+        name = f"{base}.md" if n == 1 else f"{base} {n}.md"
+        path = box / name
+        if not path.exists():
+            print(path)
+            return EXIT_OK
+    raise Usage(f"no free name for {base}")
+
+
 STAMP_PREFIX = re.compile(r"^\d{4}-\d{2}-\d{2}-\d{4} ")
 TITLE_WIDTH = 45
 COLUMNS = ("Type", "Package", "Version", "Date", "Author", "Title")
@@ -380,8 +417,12 @@ class Parser(argparse.ArgumentParser):
 
 
 def build_parser():
-    parser = Parser(prog="ticket.py", description="collect und overview für den Skill ticket")
+    parser = Parser(prog="ticket.py", description="new-path, collect und overview für den Skill ticket")
     sub = parser.add_subparsers(dest="command", required=True, parser_class=Parser)
+    p_new = sub.add_parser("new-path", help="freien Pfad für ein neues Ticket nennen")
+    p_new.add_argument("--vault-root", required=True)
+    p_new.add_argument("--stamp", required=True)
+    p_new.add_argument("--title", required=True)
     p_collect = sub.add_parser("collect", help="Tickets ins Konzeptprojekt sammeln")
     p_collect.add_argument("--project", required=True)
     p_collect.add_argument("--package")
@@ -396,6 +437,8 @@ def main(argv=None):
     try:
         args = build_parser().parse_args(argv)
         args.start = start
+        if args.command == "new-path":
+            return cmd_new_path(args)
         if args.command == "collect":
             return cmd_collect(args)
         return cmd_overview(args)

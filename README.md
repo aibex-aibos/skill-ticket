@@ -18,7 +18,7 @@ aibos --fetch skill-ticket
 
 **Freigaben des Hosts:**
 
-- `collect` und `overview` rufen das Skript `ticket.py` im Skill-Ordner auf (`python3 -I …/ticket.py`). AIBOS gibt nur Aufrufe von `aibos` ohne Rückfrage frei, deshalb fragt Claude Code beim Aufruf von `python3` nach. Wer das nicht will, gibt `python3 -I` mit dem Pfad des Skill-Ordners in seinen eigenen Einstellungen von Claude Code frei (`permissions.allow`). Das ist eine Einstellung des Anwenders, das Paket ändert sie nicht.
+- `collect`, `overview` und `new` (für den freien Dateinamen) rufen das Skript `ticket.py` im Skill-Ordner auf (`python3 -I …/ticket.py`). AIBOS gibt nur Aufrufe von `aibos` ohne Rückfrage frei, deshalb fragt Claude Code beim Aufruf von `python3` nach. Wer das nicht will, gibt `python3 -I` mit dem Pfad des Skill-Ordners in seinen eigenen Einstellungen von Claude Code frei (`permissions.allow`). Das ist eine Einstellung des Anwenders, das Paket ändert sie nicht.
 - `new` schreibt ins Postfach an der Vault-Root. Liegt sie außerhalb des Projekts, fragt Claude Code einmal nach.
 
 ## Aufruf
