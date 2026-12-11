@@ -7,7 +7,7 @@ Umsetzungsplan: Memo 20 im Konzeptprojekt `MST-Ticket`, freigegeben in Memo 21.
 | 1 | Paket-Repo anlegen | ☑ | `manifest.yaml`, `LICENSE`, `NOTICE`, `README.md` (Gerüst), `STATUS.md`; `/@Package/` in der `.gitignore` des Konzeptprojekts |
 | 2 | `ticket.py`: Grundlagen | ☑ | Argumente, Frontmatter, Workspace-Liste mit Umlenkung, Exit 2/3; 14 Unit-Tests grün (`MST-Ticket/@Test/test_ticket.py`) |
 | 3 | `ticket.py collect` | ☑ | Markieren, Kopie, Ort, unsichere Pfade, Schreibrecht, `os.replace`, Bericht mit Laufzeit; 27 Unit-Tests grün |
-| 4 | `ticket.py overview` | ☐ | |
+| 4 | `ticket.py overview` | ☑ | Gruppen, Spalten, Kürzen auf 45 Zeichen, Sortierung, `--type`, `Result`; 36 Unit-Tests grün |
 | 5 | `SKILL.md` | ☐ | |
 | 6 | `README.md` | ☐ | |
 | 7 | `@Test/setup.py` (Konzeptprojekt) | ☐ | |

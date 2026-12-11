@@ -11,6 +11,7 @@ Nur Standardbibliothek. Exit: 0 gelaufen, 2 Aufruf falsch, 3 Workspace-Liste nic
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -312,8 +313,65 @@ def stat_mode(path):
     return os.stat(path).st_mode & 0o7777
 
 
+STAMP_PREFIX = re.compile(r"^\d{4}-\d{2}-\d{2}-\d{4} ")
+TITLE_WIDTH = 45
+COLUMNS = ("Type", "Package", "Version", "Date", "Author", "Title")
+
+
+def short_title(filename):
+    """Dateiname ohne Zeitstempel und .md, gekürzt auf 45 Zeichen mit … (Spec 04)."""
+    title = STAMP_PREFIX.sub("", Path(filename).stem)
+    if len(title) > TITLE_WIDTH:
+        title = title[:TITLE_WIDTH - 1] + "…"
+    return title
+
+
 def cmd_overview(args):
-    raise Usage("overview: not implemented yet")
+    project = check_project(args.project)
+    drawer = project / MAILBOX
+    groups = {}
+    if drawer.is_dir():
+        for path in sorted(drawer.rglob("*.md")):
+            if not path.is_file():
+                continue
+            try:
+                fm = parse_frontmatter(read_text(path))
+            except (OSError, UnicodeDecodeError):
+                continue
+            if not fm or fm.get("status") != "aufgenommen":
+                continue
+            if args.type_ and fm.get("type") != args.type_:
+                continue
+            key = (fm.get("workspace", "?"), fm.get("project", ".") or ".")
+            row = (fm.get("type", ""), fm.get("package", ""), fm.get("version", ""),
+                   fm.get("date", ""), fm.get("author", ""), short_title(path.name))
+            groups.setdefault(key, []).append((fm.get("date", ""), path.name, row))
+
+    rows = [r for items in groups.values() for _, _, r in items]
+    widths = [max([len(c)] + [len(r[i]) for r in rows]) for i, c in enumerate(COLUMNS)]
+
+    def line(cells):
+        return "  " + "  ".join(c.ljust(w) for c, w in zip(cells, widths)).rstrip()
+
+    out = [f"Tickets in {project.name} — {time.strftime('%Y-%m-%d')}", ""]
+    for (workspace, proj) in sorted(groups):
+        label = f"{workspace} (Vault-Root)" if proj == "." else f"{workspace} / {proj}"
+        out.append(label)
+        out.append(line(COLUMNS))
+        for _, _, row in sorted(groups[(workspace, proj)]):
+            out.append(line(row))
+        out.append("")
+
+    counts = {}
+    for r in rows:
+        counts[r[0]] = counts.get(r[0], 0) + 1
+    if rows:
+        detail = ", ".join(f"{n} {t}" for t, n in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])))
+        out.append(f"Result: {len(rows)} not processed ({detail})")
+    else:
+        out.append("Result: 0 not processed")
+    print("\n".join(out))
+    return EXIT_OK
 
 
 class Parser(argparse.ArgumentParser):
