@@ -1,6 +1,6 @@
 ---
 name: ticket
-version: 0.1.0
+version: 0.2.0
 description: >
   Tickets an Pakete von AIbex AIBOS (Wissen, Skills, Assistenten): setzt ein Ticket rasch ab
   (Wunsch, Fehler, Frage, Aufgabe) im Postfach <vault-root>/@/@!Ticket/, sammelt die offenen Tickets
