@@ -10,5 +10,5 @@ Umsetzungsplan: Memo 66 im Konzeptprojekt `MST-Ticket`, freigegeben in Memo 67.
 | 4 | Regression | ☑ | 44 Unit-Tests aus 0.1 unverändert grün; zusammen 73 (`MST-Ticket/@Test/test_ticket.py`) |
 | 5 | `SKILL.md` | ☑ | `description` mit den Sätzen für `try` und `retarget`, Wege, Begriffe *aktive Version*, *wirksam*, *hinfällig*, Abschnitte `/ticket try` (Sperre, Ziel, Lauf, Auswahl, Anzeige, Zusammenfassung, Zurück) und `/ticket retarget` (Plan, Frage, Ausführen, Bericht), Grenzen 1–10 wörtlich; Abgleich mit Spec 01 und 03 ohne Fehlstelle |
 | 6 | `README.md` | ☑ | Version 0.2.0, Probebetrieb und Neu platzieren in Zweck und Aufruf, Abschnitt *Probebetrieb* mit wirksam/hinfällig, Grenze 9 und dem Hinweis zu IMPROVED (S42) |
-| 7 | `@Test/setup.py` (Konzeptprojekt) | ☐ | |
+| 7 | `@Test/setup.py` (Konzeptprojekt) | ☑ | `§TestZwei`, T10–T15 mit Kandidat als Argument, Attrappe `improved-attrappe`, `--resume` (Konzept-Commit 8250e88); trocken im Scratchpad: `Result: setup ok`, 12 Tickets, vier Workspaces; `ticket.py try`, `collect`, `overview`, `retarget --plan` wie in Spec 05; echte `workspaces.yaml` und Postfächer unverändert |
 | 8 | Gesamtprüfung, Probe und Release-Kandidat `v0.2.0-rc1` | ☐ | |
