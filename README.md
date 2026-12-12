@@ -1,10 +1,12 @@
 # skill-ticket
 
-Paket von AIbex AIBOS mit dem Skill `ticket`, Version 0.1.0. Er setzt Tickets an AIBOS-Pakete ab, sammelt sie aus allen Workspaces ins Konzeptprojekt und zeigt die offenen.
+Paket von AIbex AIBOS mit dem Skill `ticket`, Version 0.2.0. Er setzt Tickets an AIBOS-Pakete ab, sammelt sie aus allen Workspaces ins Konzeptprojekt, zeigt die offenen und probiert die wirksamen für eine Session aus.
 
 - **Absetzen** (`/ticket new`): Ein Anwender setzt ein Ticket ab, ohne Rückfrage. Typ, Baustein und Version ergeben sich aus dem Satz. Das Ticket landet im verborgenen Postfach `<vault-root>/@/@!Ticket/`. Danach kommen eine kurze Zusammenfassung und die Frage „Ticket anschauen?“, die man übergehen kann.
 - **Sammeln** (`/ticket collect`): Der Maintainer holt die offenen Tickets an seine Pakete aus den Postfächern **aller Workspaces des Rechners** in die Schublade `<konzeptprojekt>/@/@!Ticket/<workspace>/<projekt>/`. Im Original setzt er `status: aufgenommen` und `collected`; gelöscht und committet wird nichts. Hat ein Workspace kein Schreibrecht, wird nur kopiert, und der Bericht meldet das.
 - **Übersicht** (`/ticket overview`): Die gesammelten, nicht abgearbeiteten Tickets nach Workspace und Projekt, mit Typ, Paket, Version, Datum, Autor und Titel.
+- **Probebetrieb** (`/ticket try`): Die Wünsche an einen Baustein, die für seine aktive Version gelten, wirken für den Rest der Session wie eine Regel. Keine Datei ändert sich.
+- **Neu platzieren** (`/ticket retarget`): Der Maintainer setzt ein Ticket auf eine neue Version, in der Kopie und im Original, nach Plan und Ja.
 
 Tickets haben die Typen Wunsch (`improvement`), Fehler (`bug`), Frage (`question`), Aufgabe (`task`) oder einen eigenen Typ. Das Format ist das von `skill-improve` 0.3.0.
 
@@ -18,7 +20,7 @@ aibos --fetch skill-ticket
 
 **Freigaben des Hosts:**
 
-- `collect`, `overview` und `new` (für den freien Dateinamen) rufen das Skript `ticket.py` im Skill-Ordner auf (`python3 -I …/ticket.py`). AIBOS gibt nur Aufrufe von `aibos` ohne Rückfrage frei, deshalb fragt Claude Code beim Aufruf von `python3` nach. Wer das nicht will, gibt `python3 -I` mit dem Pfad des Skill-Ordners in seinen eigenen Einstellungen von Claude Code frei (`permissions.allow`). Das ist eine Einstellung des Anwenders, das Paket ändert sie nicht.
+- `collect`, `overview`, `try`, `retarget` und `new` (für den freien Dateinamen) rufen das Skript `ticket.py` im Skill-Ordner auf (`python3 -I …/ticket.py`). AIBOS gibt nur Aufrufe von `aibos` ohne Rückfrage frei, deshalb fragt Claude Code beim Aufruf von `python3` nach. Wer das nicht will, gibt `python3 -I` mit dem Pfad des Skill-Ordners in seinen eigenen Einstellungen von Claude Code frei (`permissions.allow`). Das ist eine Einstellung des Anwenders, das Paket ändert sie nicht.
 - `new` schreibt ins Postfach an der Vault-Root. Liegt sie außerhalb des Projekts, fragt Claude Code einmal nach.
 
 ## Aufruf
@@ -28,6 +30,8 @@ aibos --fetch skill-ticket
 | Absetzen | `/ticket new Ich hab einen Verbesserungsvorschlag für Anja: …`, „Fehler melden an skill-memo: …“, „Ticket an assistant-anja: …“ |
 | Sammeln | `/ticket collect`, `/ticket collect skill-memo`, „Sammle die Tickets“; nur im Konzeptprojekt eines Pakets |
 | Übersicht | `/ticket overview`, `/ticket overview --type bug`, „Welche Tickets sind offen?“ |
+| Probebetrieb | `/ticket try` (Assistent der Session), `/ticket try skill-memo`, „Wünsche an Anja ausprobieren“ |
+| Neu platzieren | `/ticket retarget "2026-12-12-0900 Übersicht nach Datum.md" 0.3.0`, „Setz das Ticket … auf Version 0.3.0“; nur im Konzeptprojekt eines Pakets |
 
 **Sicherer Aufruf:** `/ticket …` als ganzer Prompt. Ist auch `skill-improve` geholt, reagieren beide auf ähnliche Sätze; nur so wird sicher `ticket` gewählt.
 
@@ -44,7 +48,17 @@ Gesammelt wird nur in einem Konzeptprojekt: ein Projekt mit `@/`, einem zugeordn
 
 Die Kopie trägt dazu `workspace` und dieselben Zeilen `status` und `collected`. Wer ein Ticket abgearbeitet hat, setzt in der Kopie von Hand `status: erledigt`, `abgelehnt` oder `später`; danach zeigt `overview` sie nicht mehr. Das Original bleibt bei `aufgenommen`.
 
-**Neben `skill-improve`:** Beide sammeln nur Tickets ohne `status`. Wer zuerst sammelt, markiert; der andere lässt das Ticket liegen. Den Modus IMPROVED und das Sammeln als Memos gibt es nur in `skill-improve`.
+**Neben `skill-improve`:** Beide sammeln nur Tickets ohne `status`. Wer zuerst sammelt, markiert; der andere lässt das Ticket liegen. Das Sammeln als Memos gibt es nur in `skill-improve`.
+
+## Probebetrieb
+
+Ein Ticket ist **wirksam**, wenn es ein Wunsch (`improvement`) im Postfach der eigenen Vault-Root ist, ohne `status` oder mit `aufgenommen` bzw. `später`, und seine `version` genau der aktiven Version des Bausteins entspricht. Die aktive Version steht in der ersten `.aibos/lock.yaml` der Kette, bei einem Paket im Konzeptprojekt in seinem Manifest, bei einem lokalen Blueprint in seinem Frontmatter. Ein Ticket mit anderer Version oder ohne Version ist **hinfällig**. Beispiel: Ist `assistant-anja` 0.10.0 geholt, gilt ein Wunsch an 0.9.1 nicht mehr. Soll er weiter gelten, setzt ihn der Maintainer mit `/ticket retarget` auf 0.10.0.
+
+`/ticket try` zeigt die wirksamen und hinfälligen Tickets und fragt, welche geladen werden. Danach trägt jede Antwort 🏗️ am Prefix des Assistenten oder, ohne Prefix, die Zeile `TRY: <paket> <version>`. Abschalten geht nur mit einer neuen Session.
+
+**Nach einer Zusammenfassung:** Nach einer Zusammenfassung des Chats wirkt der Probebetrieb aus der Zusammenfassung weiter. Ob die Tickets neu gelesen werden, ist nicht sicher. Ein neuer Stand eines Tickets oder eine neue Version des Bausteins gilt ab der nächsten Session.
+
+**IMPROVED:** In einer Session gilt entweder IMPROVED von `skill-improve` oder der Probebetrieb von `skill-ticket`, nicht beides. Ist IMPROVED an, lehnt `/ticket try` ab.
 
 ## Testhilfe
 
