@@ -548,10 +548,11 @@ def cmd_try(args):
     else:
         head = f"Try {package} — active: none"
     out = [head, ""]
+    # eine Breite für beide Abschnitte, wie im Beispiel von Spec 04 (Memo 75, F96)
+    width = max((len(c) for c, _ in effective + stale), default=0)
     for label, rows in (("Effective", effective), ("Stale", stale)):
         if not rows:
             continue
-        width = max(len(c) for c, _ in rows)
         out.append(label)
         out.extend(f"  {c.ljust(width)}  {p.stem}  -> {p}" for c, p in rows)
     if effective or stale:

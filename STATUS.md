@@ -12,3 +12,5 @@ Umsetzungsplan: Memo 66 im Konzeptprojekt `MST-Ticket`, freigegeben in Memo 67.
 | 6 | `README.md` | ☑ | Version 0.2.0, Probebetrieb und Neu platzieren in Zweck und Aufruf, Abschnitt *Probebetrieb* mit wirksam/hinfällig, Grenze 9 und dem Hinweis zu IMPROVED (S42) |
 | 7 | `@Test/setup.py` (Konzeptprojekt) | ☑ | `§TestZwei`, T10–T15 mit Kandidat als Argument, Attrappe `improved-attrappe`, `--resume` (Konzept-Commit 8250e88); trocken im Scratchpad: `Result: setup ok`, 12 Tickets, vier Workspaces; `ticket.py try`, `collect`, `overview`, `retarget --plan` wie in Spec 05; echte `workspaces.yaml` und Postfächer unverändert |
 | 8 | Gesamtprüfung, Probe und Release-Kandidat `v0.2.0-rc1` | ☑ | `anja-pruefen` über das ganze Paket, Maßstab AIBOS und Paket-Spec: ohne Befund; 73 Unit-Tests grün; `version: 0.2.0-rc1` im Manifest, `SKILL.md` bleibt bei 0.2.0; Tag `v0.2.0-rc1`; Probe mit `setup.py` im Bericht nach Schritt 8 (Konzeptprojekt) |
+
+Nach der Abnahme von `v0.2.0-rc1` (Memo 74): Befunde B12 und B13 in `SKILL.md` behoben, H9 in `ticket.py` (eine Breite für *Effective* und *Stale*, Unit-Test) (Memo 75, F94–F96), Kandidat `v0.2.0-rc2`.

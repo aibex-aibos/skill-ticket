@@ -155,6 +155,7 @@ Liest nur (*Grenzen*, 8). Die Auswahl in Schritt 5 ist die Rückfrage.
    - Gibt es keine wirksamen Tickets, sag das in einem Satz, nenne die hinfälligen wie im letzten Punkt und schalte nichts ein.
    - Sonst lies jede wirksame Ticketdatei mit Read über ihren Pfad aus der Ausgabe und zeig sie mit Kurztitel und je einem Satz.
    - Nenne die Zahl der hinfälligen und je Kurztitel und Version, etwa „gilt für 0.1.0, aktiv ist 0.2.0“ oder „ohne Version“.
+   - **Bis zur Wahl gilt kein Wunsch:** Die Antwort endet mit der Frage, ohne Zeile danach.
    - Frage im Auswahlwerkzeug „Probebetrieb einschalten?“ mit „Alle laden (Empfohlen)“, „Einzelne abwählen“ und „Nicht einschalten“. Bei „Einzelne abwählen“ fragst du, welche wegfallen (Mehrfachauswahl). Kennt der Host kein Auswahlwerkzeug oder wird der Aufruf abgelehnt, schreibst du die Frage als letzte Zeilen deiner Antwort genau so:
 
      ```
@@ -163,7 +164,7 @@ Liest nur (*Grenzen*, 8). Die Auswahl in Schritt 5 ist die Rückfrage.
      2. Einzelne abwählen
      3. Nicht einschalten
      ```
-6. **Einschalten** nach der Wahl. Ab jetzt gilt für den Rest der Session:
+6. **Einschalten:** Erst nach der Wahl gilt, schon in der Antwort auf die Wahl, für den Rest der Session:
    - **Anzeige:** Hat die Session einen Assistenten mit Prefix, hängst du 🏗️ an diesen Prefix an, in jeder Antwort. Sonst beginnt jede Antwort mit der Zeile `TRY: <paket> <version>`, z. B. `TRY: local:pruefer 0.1.0`.
    - **Wirkung:** Du befolgst die gewählten Wünsche wie eine Regel, so gut es geht, im Rahmen der Grenzen 4 und 8.
    - **Nach einer Zusammenfassung des Chats:** Stand im Prefix der letzten Antwort 🏗️ bzw. die Zeile `TRY:`, liest du zu Beginn der nächsten Antwort jede gewählte Ticketdatei erneut mit Read und rufst `ticket.py try` noch einmal auf. Ist ein Ticket nicht mehr wirksam, sagst du das. Verlässlich ist das nicht (*Grenzen*, 9).
@@ -173,8 +174,8 @@ Liest nur (*Grenzen*, 8). Die Auswahl in Schritt 5 ist die Rückfrage.
 
 Prüfungen C1–C3 wie bei `collect`. `<ticket>` ist eine Kopie in der Schublade: ein Pfad relativ zur Schublade (`<workspace>/<projekt>/<datei>`) oder nur der Dateiname, auch ohne `.md`. `<version>` hat die Form `x.y.z` oder `x.y.z-rc<n>`.
 
-1. **Plan:** ein Aufruf (*Skript*): `python3 -I <ordner>/ticket.py retarget --project "<projekt>" --ticket "<ticket>" --version <version> --plan`. Zeig aus der Ausgabe: Kopie, Original, alte und neue Version und, wenn das Original nicht geändert wird, den Grund und die Meldung. Exit 2 mit Zeilen `candidate:`: Frag, welche Kopie gemeint ist, mit den Kandidaten als Optionen, und ruf den Plan mit dem gewählten Pfad noch einmal auf. Exit 2 sonst: Sag die Meldung des Skripts und tu nichts.
-2. **Frage** im Auswahlwerkzeug „Version setzen?“ mit „Version setzen (Empfohlen)“ und „Abbrechen“. Ohne Auswahlwerkzeug schreibst du sie als letzte Zeilen genau so:
+1. **Plan:** ein Aufruf (*Skript*): `python3 -I <ordner>/ticket.py retarget --project "<projekt>" --ticket "<ticket>" --version <version> --plan`. Zeig aus der Ausgabe: Kopie, Original, alte und neue Version und, wenn das Original nicht geändert wird, den Grund und die Meldung. Exit 2 mit Zeilen `candidate:`: Frag, welche Kopie gemeint ist, mit den Kandidaten als Optionen, und ruf den Plan mit dem gewählten Pfad noch einmal auf. Exit 2 sonst: Sag die Meldung des Skripts in einem Satz und tu nichts weiter, auch keine Frage und keinen Vorschlag einer anderen Version.
+2. **Frage** im Auswahlwerkzeug „Version setzen?“ mit „Version setzen (Empfohlen)“ und „Abbrechen“. Die Antwort endet mit der Frage, ohne Zeile danach. Ohne Auswahlwerkzeug schreibst du sie als letzte Zeilen genau so:
 
    ```
    Version setzen?
