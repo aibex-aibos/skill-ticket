@@ -174,7 +174,11 @@ Liest nur (*Grenzen*, 8). Die Auswahl in Schritt 5 ist die Rückfrage.
 
 Prüfungen C1–C3 wie bei `collect`. `<ticket>` ist eine Kopie in der Schublade: ein Pfad relativ zur Schublade (`<workspace>/<projekt>/<datei>`) oder nur der Dateiname, auch ohne `.md`. `<version>` hat die Form `x.y.z` oder `x.y.z-rc<n>`.
 
-1. **Plan:** ein Aufruf (*Skript*): `python3 -I <ordner>/ticket.py retarget --project "<projekt>" --ticket "<ticket>" --version <version> --plan`. Zeig aus der Ausgabe: Kopie, Original, alte und neue Version und, wenn das Original nicht geändert wird, den Grund und die Meldung. Exit 2 mit Zeilen `candidate:`: Frag, welche Kopie gemeint ist, mit den Kandidaten als Optionen, und ruf den Plan mit dem gewählten Pfad noch einmal auf. Exit 2 sonst: Sag die Meldung des Skripts in einem Satz und tu nichts weiter, auch keine Frage und keinen Vorschlag einer anderen Version.
+1. **Plan:** ein Aufruf (*Skript*): `python3 -I <ordner>/ticket.py retarget --project "<projekt>" --ticket "<ticket>" --version <version> --plan`. Zeig aus der Ausgabe: Kopie, Original, alte und neue Version und, wenn das Original nicht geändert wird, den Grund und die Meldung. Exit 2 mit Zeilen `candidate:`: Frag, welche Kopie gemeint ist, mit den Kandidaten als Optionen, und ruf den Plan mit dem gewählten Pfad noch einmal auf. Exit 2 sonst: Sag genau diesen Satz und sonst nichts, ohne Beispiel, Vorschlag oder Frage:
+
+   „Nichts geändert: <Meldung des Skripts>“
+
+   Die Meldung steht ohne das Präfix `ticket.py: `. Beispiel: „Nichts geändert: --version must look like x.y.z or x.y.z-rc<n>: 0.2“
 2. **Frage** im Auswahlwerkzeug „Version setzen?“ mit „Version setzen (Empfohlen)“ und „Abbrechen“. Die Antwort endet mit der Frage, ohne Zeile danach. Ohne Auswahlwerkzeug schreibst du sie als letzte Zeilen genau so:
 
    ```

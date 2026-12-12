@@ -14,3 +14,5 @@ Umsetzungsplan: Memo 66 im Konzeptprojekt `MST-Ticket`, freigegeben in Memo 67.
 | 8 | Gesamtprüfung, Probe und Release-Kandidat `v0.2.0-rc1` | ☑ | `anja-pruefen` über das ganze Paket, Maßstab AIBOS und Paket-Spec: ohne Befund; 73 Unit-Tests grün; `version: 0.2.0-rc1` im Manifest, `SKILL.md` bleibt bei 0.2.0; Tag `v0.2.0-rc1`; Probe mit `setup.py` im Bericht nach Schritt 8 (Konzeptprojekt) |
 
 Nach der Abnahme von `v0.2.0-rc1` (Memo 74): Befunde B12 und B13 in `SKILL.md` behoben, H9 in `ticket.py` (eine Breite für *Effective* und *Stale*, Unit-Test) (Memo 75, F94–F96), Kandidat `v0.2.0-rc2`.
+
+Nach der Abnahme von `v0.2.0-rc2` (Memo 76): Befund B14 in `SKILL.md` behoben, fester Satz „Nichts geändert: <Meldung des Skripts>“ bei Exit 2 von `retarget` (Memo 77, F97), Kandidat `v0.2.0-rc3`.
