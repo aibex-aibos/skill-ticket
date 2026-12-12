@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""ticket.py — new-path, collect und overview für den Skill ticket (skill-ticket, Spec 04).
+"""ticket.py — new-path, collect, overview, try und retarget für den Skill ticket (skill-ticket, Spec 04).
 
 Aufruf:
     python3 -I ticket.py new-path --vault-root <pfad> --stamp <YYYY-MM-DD-HHMM> --title <kurztitel>
     python3 -I ticket.py collect  --project <pfad> [--package <paket>]
     python3 -I ticket.py overview --project <pfad> [--type <typ>]
+    python3 -I ticket.py try      --project <pfad> --package <paket>
+    python3 -I ticket.py retarget --project <pfad> --ticket <ticket> --version <version> --plan|--yes
 
 Nur Standardbibliothek. Exit: 0 gelaufen, 2 Aufruf falsch, 3 Workspace-Liste nicht lesbar.
 """
@@ -411,13 +413,281 @@ def cmd_overview(args):
     return EXIT_OK
 
 
+# ---------------------------------------------------------------- try (Spec 02, *Aktive Version*; Spec 04, *try*)
+
+EFFECTIVE_STATUS = ("", "aufgenommen", "später")
+
+
+def unquote(value):
+    value = (value or "").strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+        return value[1:-1]
+    return value
+
+
+def find_vault_root(project):
+    """Vom Projekt aufwärts: erster Ordner mit .aibos/workspace.yaml, sonst mit aibos: in .aibos/config.yaml."""
+    folders = [project, *project.parents]
+    for folder in folders:
+        if (folder / ".aibos" / "workspace.yaml").is_file():
+            return folder
+    for folder in folders:
+        config = folder / ".aibos" / "config.yaml"
+        try:
+            text = read_text(config)
+        except (OSError, UnicodeDecodeError):
+            continue
+        if any(line.startswith("aibos:") for line in text.splitlines()):
+            return folder
+    return None
+
+
+def chain_of(project, root):
+    """Projekt und jeder Ordner mit @/ darüber bis zur Vault-Root, vom Projekt aus."""
+    chain = []
+    for folder in [project, *project.parents]:
+        if folder == project or (folder / "@").is_dir():
+            chain.append(folder)
+        if folder == root:
+            break
+    return chain
+
+
+def lock_version(lock, package):
+    """version des Pakets aus einer lock.yaml (packages: / <paket>: / version:), sonst None."""
+    try:
+        text = read_text(lock)
+    except (OSError, UnicodeDecodeError):
+        return None
+    in_packages, in_package = False, False
+    for raw in text.splitlines():
+        if not raw.strip() or raw.lstrip().startswith("#"):
+            continue
+        indent = len(raw) - len(raw.lstrip(" "))
+        key, _, value = raw.strip().partition(":")
+        if indent == 0:
+            in_packages, in_package = key == "packages", False
+        elif in_packages and indent == 2:
+            in_package = unquote(key) == package
+        elif in_package and indent == 4 and key == "version":
+            return unquote(value) or None
+    return None
+
+
+def manifest_version(manifest, package):
+    """version aus einem Manifest mit diesem name, ohne -rc<n> (wie new, Memo 18, F32)."""
+    try:
+        fields = parse_frontmatter("---\n" + read_text(manifest) + "\n---\n") or {}
+    except (OSError, UnicodeDecodeError):
+        return None
+    if unquote(fields.get("name")) != package:
+        return None
+    version = unquote(fields.get("version"))
+    return re.sub(r"-rc\d+$", "", version) or None
+
+
+def active_version(chain, package):
+    """(version, quelle, pfad) nach Spec 02, *Aktive Version*, oder (None, None, None)."""
+    if package.startswith("local:"):
+        name = package[len("local:"):]
+        for folder in chain:
+            for blueprint in (folder / "@" / "@!Skill" / name / "SKILL.md",
+                              folder / "@" / "@!Assistant" / name / "ASSISTANT.md"):
+                try:
+                    fields = parse_frontmatter(read_text(blueprint))
+                except (OSError, UnicodeDecodeError):
+                    continue
+                if fields is not None:
+                    return unquote(fields.get("version")) or None, "blueprint", blueprint
+        return None, None, None
+    for folder in chain:
+        lock = folder / ".aibos" / "lock.yaml"
+        version = lock_version(lock, package)
+        if version:
+            return version, "lock", lock
+    for folder in chain:
+        manifest = folder / "@Package" / package / "manifest.yaml"
+        version = manifest_version(manifest, package)
+        if version:
+            return version, "manifest", manifest
+    return None, None, None
+
+
+def cmd_try(args):
+    project = check_project(args.project)
+    package = args.package.strip()
+    if not package:
+        raise Usage("--package is empty")
+    root = find_vault_root(project)
+    if root is None:
+        raise Usage(f"no vault root above {project}")
+    version, source, where = active_version(chain_of(project, root), package)
+
+    effective, stale = [], []
+    box = root / MAILBOX
+    files = sorted(p for p in box.iterdir() if p.suffix == ".md" and p.is_file()) if box.is_dir() else []
+    for path in files:
+        try:
+            fm = parse_frontmatter(read_text(path))
+        except (OSError, UnicodeDecodeError):
+            continue
+        if not fm or fm.get("type") != "improvement" or unquote(fm.get("package")) != package:
+            continue
+        status = fm.get("status", "")
+        if status not in EFFECTIVE_STATUS:
+            continue
+        ticket_version = unquote(fm.get("version"))
+        if version and ticket_version == version:
+            effective.append((status or "open", path))
+        else:
+            stale.append((ticket_version or "(none)", path))
+
+    if version:
+        rel = where.relative_to(root) if where.is_relative_to(root) else where
+        head = f"Try {package} — active {version} ({source}: {rel})"
+    else:
+        head = f"Try {package} — active: none"
+    out = [head, ""]
+    for label, rows in (("Effective", effective), ("Stale", stale)):
+        if not rows:
+            continue
+        width = max(len(c) for c, _ in rows)
+        out.append(label)
+        out.extend(f"  {c.ljust(width)}  {p.stem}  -> {p}" for c, p in rows)
+    if effective or stale:
+        out.append("")
+    out.append(f"Result: {len(effective)} effective, {len(stale)} stale")
+    print("\n".join(out))
+    return EXIT_OK
+
+
+# ---------------------------------------------------------------- retarget (Spec 04, *retarget*)
+
+VERSION = re.compile(r"^\d+\.\d+\.\d+(-rc\d+)?$")
+MSG_ORIGINAL_GONE = "Das Original von {file} liegt nicht mehr in {workspace}; geändert ist nur die Kopie."
+
+
+def find_copy(drawer, ticket):
+    """Kopie in der Schublade: Pfad relativ zur Schublade, sonst Dateiname (S39)."""
+    if not ticket.strip():
+        raise Usage("--ticket is empty")
+    candidate = drawer / ticket
+    try:
+        inside = candidate.resolve().is_relative_to(drawer.resolve())
+    except OSError:
+        inside = False
+    if inside and candidate.is_file():
+        return candidate
+    if "/" in ticket:
+        raise Usage(f"no copy {ticket}")
+    names = {ticket, f"{ticket}.md"}
+    found = sorted(p for p in drawer.rglob("*.md") if p.is_file() and p.name in names) if drawer.is_dir() else []
+    if not found:
+        raise Usage(f"no copy {ticket}")
+    if len(found) > 1:
+        for p in found:
+            print(f"candidate: {p.relative_to(drawer)}")
+        raise Usage(f"{len(found)} copies named {ticket}, name one by its path")
+    return found[0]
+
+
+def set_version(text, version):
+    """Setzt die Zeile version im Frontmatter; fehlt sie, kommt sie vor das schließende --- (Spec 02)."""
+    lines, close = split_frontmatter(text)
+    if close is None:
+        raise ValueError("no frontmatter")
+    nl = newline_of(lines)
+    for i in range(1, close):
+        raw = lines[i].rstrip("\r\n")
+        if raw.startswith("version:"):
+            ending = lines[i][len(raw):] or nl
+            lines[i] = f"version: {version}{ending}"
+            return "".join(lines)
+    return insert_before_close(text, [f"version: {version}"])
+
+
+def cmd_retarget(args):
+    project = check_project(args.project)
+    drawer = project / MAILBOX
+    copy = find_copy(drawer, args.ticket)
+    if not VERSION.match(args.version):
+        raise Usage(f"--version must look like x.y.z or x.y.z-rc<n>: {args.version}")
+    new = args.version
+    copy_text = read_text(copy)
+    copy_fm = parse_frontmatter(copy_text)
+    if copy_fm is None:
+        raise Usage(f"no frontmatter in {copy.relative_to(drawer)}")
+    workspace = copy_fm.get("workspace", "")
+
+    messages = []
+    original, original_text, reason = None, None, None
+    ws = next((w for w in load_workspaces() if str(w["name"]) == workspace), None) if workspace else None
+    if ws is None or str(ws.get("state", "")) != "ok" or not (Path(ws["path"]) / MAILBOX / copy.name).is_file():
+        reason = "gone"
+        messages.append(MSG_ORIGINAL_GONE.format(file=copy.name, workspace=workspace or "?"))
+    else:
+        original = Path(ws["path"]) / MAILBOX / copy.name
+        try:
+            original_text = read_text(original)
+        except (OSError, UnicodeDecodeError):
+            original_text = None
+        if original_text is None or parse_frontmatter(original_text) is None:
+            reason = "unreadable"
+        elif not (os.access(original.parent, os.W_OK) and os.access(original, os.W_OK)):
+            reason = "no write permission"
+            messages.append(MSG_NO_WRITE.format(name=workspace))
+
+    def old_of(text):
+        return unquote((parse_frontmatter(text) or {}).get("version")) or "(none)"
+
+    copy_old = old_of(copy_text)
+    copy_same = copy_old == new
+    orig_old = old_of(original_text) if reason is None else None
+    orig_same = orig_old == new
+
+    rel = copy.relative_to(project)
+    out = [f"Retarget {copy.relative_to(drawer)} -> {new}", ""]
+    out.append(f"copy: {rel} unchanged ({new})" if copy_same else f"copy: {rel} {copy_old} -> {new}")
+    if reason is not None:
+        out.append(f"original: not changed ({reason})")
+    elif orig_same:
+        out.append(f"original: {original} unchanged ({new})")
+    else:
+        out.append(f"original: {original} {orig_old} -> {new}")
+
+    if args.plan:
+        result = "Result: plan only, nothing written"
+    else:
+        if not copy_same:
+            write_atomic(copy, set_version(copy_text, new), stat_mode(copy))
+        orig_state = "not changed"
+        if reason is None and orig_same:
+            orig_state = "unchanged"
+        elif reason is None:
+            try:
+                write_atomic(original, set_version(original_text, new), stat_mode(original))
+                orig_state = "changed"
+            except OSError:
+                messages.append(MSG_NO_WRITE.format(name=workspace))
+        result = f"Result: copy {'unchanged' if copy_same else 'changed'}, original {orig_state}"
+
+    out.append("")
+    if messages:
+        out.append("Messages")
+        out.extend(f"- {m}" for m in messages)
+        out.append("")
+    out.append(result)
+    print("\n".join(out))
+    return EXIT_OK
+
+
 class Parser(argparse.ArgumentParser):
     def error(self, message):
         raise Usage(message)
 
 
 def build_parser():
-    parser = Parser(prog="ticket.py", description="new-path, collect und overview für den Skill ticket")
+    parser = Parser(prog="ticket.py", description="new-path, collect, overview, try und retarget für den Skill ticket")
     sub = parser.add_subparsers(dest="command", required=True, parser_class=Parser)
     p_new = sub.add_parser("new-path", help="freien Pfad für ein neues Ticket nennen")
     p_new.add_argument("--vault-root", required=True)
@@ -429,6 +699,16 @@ def build_parser():
     p_overview = sub.add_parser("overview", help="nicht abgearbeitete Tickets zeigen")
     p_overview.add_argument("--project", required=True)
     p_overview.add_argument("--type", dest="type_")
+    p_try = sub.add_parser("try", help="wirksame und hinfällige Tickets an einen Baustein zeigen")
+    p_try.add_argument("--project", required=True)
+    p_try.add_argument("--package", required=True)
+    p_re = sub.add_parser("retarget", help="ein Ticket auf eine neue Version setzen")
+    p_re.add_argument("--project", required=True)
+    p_re.add_argument("--ticket", required=True)
+    p_re.add_argument("--version", required=True)
+    mode = p_re.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--plan", action="store_true")
+    mode.add_argument("--yes", action="store_true")
     return parser
 
 
@@ -441,6 +721,10 @@ def main(argv=None):
             return cmd_new_path(args)
         if args.command == "collect":
             return cmd_collect(args)
+        if args.command == "try":
+            return cmd_try(args)
+        if args.command == "retarget":
+            return cmd_retarget(args)
         return cmd_overview(args)
     except Usage as exc:
         print(f"ticket.py: {exc}", file=sys.stderr)
