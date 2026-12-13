@@ -1,6 +1,6 @@
 ---
 name: ticket
-version: 0.2.0
+version: 0.2.1
 description: >
   Tickets an Pakete von AIbex AIBOS (Wissen, Skills, Assistenten): setzt ein Ticket rasch ab
   (Wunsch, Fehler, Frage, Aufgabe) im Postfach <vault-root>/@/@!Ticket/, sammelt die offenen Tickets
@@ -43,7 +43,7 @@ Welcher Weg gilt, sagt der Satz. Bei `/ticket` ohne Text fragst du mit dem Auswa
 | Vault-Root | vom Projekt der Session aufwärts der erste Ordner mit `.aibos/workspace.yaml`, sonst der erste mit `aibos:` in `.aibos/config.yaml` |
 | Postfach | `<vault-root>/@/@!Ticket/` eines Workspace |
 | Konzeptprojekt | ein Projekt mit Paket-Repos unter `@Package/<paket>/manifest.yaml` |
-| Schublade | `<konzeptprojekt>/@/@!Ticket/`, darin die Kopien gesammelter Tickets nach `<workspace>/<projekt>/` |
+| Schublade | `<konzeptprojekt>/@/@!Ticket/`, darin die Kopien gesammelter Tickets in einer Ebene: `<workspace>-<projektordner>/`, bei `project: .` `<workspace>/`; `<projektordner>` ist der letzte Teil von `project` |
 | offen | ein Ticket ohne Feld `status` |
 | aktive Version | die Version des Bausteins in der Kette des Projekts der Session; `ticket.py try` bestimmt sie |
 | wirksam | ein Ticket im Postfach der eigenen Vault-Root mit `type: improvement`, ohne `status` oder mit `aufgenommen` bzw. `später`, dessen `version` genau gleich der aktiven Version seines `package` ist; eine Vorabkennung wie `-rc1` gehört zur Version |
@@ -172,7 +172,7 @@ Liest nur (*Grenzen*, 8). Die Auswahl in Schritt 5 ist die Rückfrage.
 
 ## /ticket retarget <ticket> <version>
 
-Prüfungen C1–C3 wie bei `collect`. `<ticket>` ist eine Kopie in der Schublade: ein Pfad relativ zur Schublade (`<workspace>/<projekt>/<datei>`) oder nur der Dateiname, auch ohne `.md`. `<version>` hat die Form `x.y.z` oder `x.y.z-rc<n>`.
+Prüfungen C1–C3 wie bei `collect`. `<ticket>` ist eine Kopie in der Schublade: ein Pfad relativ zur Schublade (`<workspace>-<projektordner>/<datei>`) oder nur der Dateiname, auch ohne `.md`. `<version>` hat die Form `x.y.z` oder `x.y.z-rc<n>`.
 
 1. **Plan:** ein Aufruf (*Skript*): `python3 -I <ordner>/ticket.py retarget --project "<projekt>" --ticket "<ticket>" --version <version> --plan`. Zeig aus der Ausgabe: Kopie, Original, alte und neue Version und, wenn das Original nicht geändert wird, den Grund und die Meldung. Exit 2 mit Zeilen `candidate:`: Frag, welche Kopie gemeint ist, mit den Kandidaten als Optionen, und ruf den Plan mit dem gewählten Pfad noch einmal auf. Exit 2 sonst: Sag genau diesen Satz und sonst nichts, ohne Beispiel, Vorschlag oder Frage:
 

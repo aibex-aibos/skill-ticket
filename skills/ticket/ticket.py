@@ -183,20 +183,39 @@ def write_atomic(path, text, mode=None):
 
 
 def copy_target(drawer, workspace_name, project_field, filename):
-    """Pfad der Kopie (Spec 02, *Ort der Kopie*) oder None, wenn er unsicher ist."""
-    base = drawer / workspace_name
+    """Pfad der Kopie in einer Ebene (Spec 02, *Ort der Kopie*, ab 0.2.1) oder None, wenn er unsicher ist.
+
+    project: .      -> <drawer>/<workspace>/<datei>
+    project: a/b/X  -> <drawer>/<workspace>-X/<datei>
+    """
     if "/" in workspace_name or workspace_name in ("", ".", ".."):
         return None
     project = project_field.strip() or "."
     if project.startswith("/") or ".." in Path(project).parts:
         return None
-    target = base if project == "." else base / project
-    target = target / filename
+    if project == ".":
+        folder = workspace_name
+    else:
+        last = Path(project).name
+        if last in ("", ".", ".."):
+            return None
+        folder = f"{workspace_name}-{last}"
+    target = drawer / folder / filename
     try:
-        target.resolve().relative_to(base.resolve())
+        target.resolve().relative_to(drawer.resolve())
     except ValueError:
         return None
+    if target.parent.parent != drawer:
+        return None
     return target
+
+
+def legacy_copy_target(drawer, workspace_name, project_field, filename):
+    """Alter, tiefer Ort aus 0.1 und 0.2.0: <drawer>/<workspace>/<project>/<datei> (S63)."""
+    project = project_field.strip() or "."
+    if project == ".":
+        return None
+    return drawer / workspace_name / project / filename
 
 
 MSG_NO_WRITE = "Workspace {name} hat keine Schreibrechte für das Ticket-System, das sollte geändert werden"
@@ -252,13 +271,24 @@ def cmd_collect(args):
             if "status" in fm or fm["package"] not in packages:
                 continue
             writable = box_writable and os.access(path, os.W_OK)
-            target = copy_target(drawer, name, fm.get("project", "."), path.name)
+            proj = fm.get("project", ".")
+            target = copy_target(drawer, name, proj, path.name)
             if target is None:
                 notes.append(f"{name}/{path.name}: unsafe project '{fm.get('project', '')}', skipped")
                 continue
+            if target.exists():
+                try:
+                    there = parse_frontmatter(read_text(target)) or {}
+                except (OSError, UnicodeDecodeError):
+                    there = {}
+                if (there.get("project", ".").strip() or ".") != (proj.strip() or "."):
+                    notes.append(f"{name}/{path.name}: {target.relative_to(project)} holds a copy "
+                                 f"from project '{there.get('project', '')}', skipped")
+                    continue
+            legacy = legacy_copy_target(drawer, name, proj, path.name)
 
             copied_now = False
-            if not target.exists():
+            if not target.exists() and not (legacy is not None and legacy.is_file()):
                 target.parent.mkdir(parents=True, exist_ok=True)
                 copy = insert_before_close(text, [f"workspace: {name}"] + mark_lines)
                 write_atomic(target, copy)
@@ -282,7 +312,8 @@ def cmd_collect(args):
             else:
                 label = "copy only"
             counts[label] += 1
-            rel = target.relative_to(project)
+            shown = target if target.exists() or legacy is None or not legacy.is_file() else legacy
+            rel = shown.relative_to(project)
             rows.append(f"  {label}  {fm['type']}  {fm['package']}  {path.stem}  -> {rel}")
 
         if rows:
