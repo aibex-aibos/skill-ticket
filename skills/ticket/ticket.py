@@ -7,6 +7,7 @@ Aufruf:
     python3 -I ticket.py overview --project <pfad> [--type <typ>]
     python3 -I ticket.py try      --project <pfad> --package <paket>
     python3 -I ticket.py retarget --project <pfad> --ticket <ticket> --version <version> --plan|--yes
+    python3 -I ticket.py status   --project <pfad> --ticket <ticket> --status <wert> [--adopted <text>] --plan|--yes
 
 Nur Standardbibliothek. Exit: 0 gelaufen, 2 Aufruf falsch, 3 Workspace-Liste nicht lesbar.
 """
@@ -635,51 +636,64 @@ def find_copy(drawer, ticket):
     return found[0]
 
 
-def set_version(text, version):
-    """Setzt die Zeile version im Frontmatter; fehlt sie, kommt sie vor das schließende --- (Spec 02)."""
+def set_field(text, key, value):
+    """Setzt die Zeile <key> im Frontmatter; fehlt sie, kommt sie vor das schließende --- (Spec 02)."""
     lines, close = split_frontmatter(text)
     if close is None:
         raise ValueError("no frontmatter")
     nl = newline_of(lines)
     for i in range(1, close):
         raw = lines[i].rstrip("\r\n")
-        if raw.startswith("version:"):
+        if raw.startswith(f"{key}:"):
             ending = lines[i][len(raw):] or nl
-            lines[i] = f"version: {version}{ending}"
+            lines[i] = f"{key}: {value}{ending}"
             return "".join(lines)
-    return insert_before_close(text, [f"version: {version}"])
+    return insert_before_close(text, [f"{key}: {value}"])
 
 
-def cmd_retarget(args):
-    project = check_project(args.project)
+def set_version(text, version):
+    return set_field(text, "version", version)
+
+
+def locate_original(copy, workspace, messages):
+    """Original einer Kopie im Postfach ihres Workspace: (pfad, text, grund); grund None = beschreibbar."""
+    ws = next((w for w in load_workspaces() if str(w["name"]) == workspace), None) if workspace else None
+    if ws is None or str(ws.get("state", "")) != "ok" or not (Path(ws["path"]) / MAILBOX / copy.name).is_file():
+        messages.append(MSG_ORIGINAL_GONE.format(file=copy.name, workspace=workspace or "?"))
+        return None, None, "gone"
+    original = Path(ws["path"]) / MAILBOX / copy.name
+    try:
+        original_text = read_text(original)
+    except (OSError, UnicodeDecodeError):
+        original_text = None
+    if original_text is None or parse_frontmatter(original_text) is None:
+        return original, None, "unreadable"
+    if not (os.access(original.parent, os.W_OK) and os.access(original, os.W_OK)):
+        messages.append(MSG_NO_WRITE.format(name=workspace))
+        return original, original_text, "no write permission"
+    return original, original_text, None
+
+
+def load_copy(project, ticket):
     drawer = project / MAILBOX
-    copy = find_copy(drawer, args.ticket)
-    if not VERSION.match(args.version):
-        raise Usage(f"--version must look like x.y.z or x.y.z-rc<n>: {args.version}")
-    new = args.version
+    copy = find_copy(drawer, ticket)
     copy_text = read_text(copy)
     copy_fm = parse_frontmatter(copy_text)
     if copy_fm is None:
         raise Usage(f"no frontmatter in {copy.relative_to(drawer)}")
+    return drawer, copy, copy_text, copy_fm
+
+
+def cmd_retarget(args):
+    project = check_project(args.project)
+    drawer, copy, copy_text, copy_fm = load_copy(project, args.ticket)
+    if not VERSION.match(args.version):
+        raise Usage(f"--version must look like x.y.z or x.y.z-rc<n>: {args.version}")
+    new = args.version
     workspace = copy_fm.get("workspace", "")
 
     messages = []
-    original, original_text, reason = None, None, None
-    ws = next((w for w in load_workspaces() if str(w["name"]) == workspace), None) if workspace else None
-    if ws is None or str(ws.get("state", "")) != "ok" or not (Path(ws["path"]) / MAILBOX / copy.name).is_file():
-        reason = "gone"
-        messages.append(MSG_ORIGINAL_GONE.format(file=copy.name, workspace=workspace or "?"))
-    else:
-        original = Path(ws["path"]) / MAILBOX / copy.name
-        try:
-            original_text = read_text(original)
-        except (OSError, UnicodeDecodeError):
-            original_text = None
-        if original_text is None or parse_frontmatter(original_text) is None:
-            reason = "unreadable"
-        elif not (os.access(original.parent, os.W_OK) and os.access(original, os.W_OK)):
-            reason = "no write permission"
-            messages.append(MSG_NO_WRITE.format(name=workspace))
+    original, original_text, reason = locate_original(copy, workspace, messages)
 
     def old_of(text):
         return unquote((parse_frontmatter(text) or {}).get("version")) or "(none)"
@@ -725,6 +739,79 @@ def cmd_retarget(args):
     return EXIT_OK
 
 
+# ---------------------------------------------------------------- status (Memo 92)
+
+STATUS_VALUES = ("collected", "scheduled", "deferred", "done", "rejected")
+STATUS_INPUT = dict(STATUS_LEGACY, eingeplant="scheduled", gesammelt="collected")
+
+
+def cmd_status(args):
+    project = check_project(args.project)
+    drawer, copy, copy_text, copy_fm = load_copy(project, args.ticket)
+    value = args.status.strip().lower()
+    new = STATUS_INPUT.get(value, value)
+    if new not in STATUS_VALUES:
+        raise Usage(f"--status must be one of {', '.join(STATUS_VALUES)}: {args.status}")
+    adopted = (args.adopted or "").strip()
+    if new == STATUS_SCHEDULED and not adopted and not copy_fm.get("adopted"):
+        raise Usage("--status scheduled needs --adopted \"<version>, Memo NN\"")
+    workspace = copy_fm.get("workspace", "")
+
+    messages = []
+    original, original_text, reason = locate_original(copy, workspace, messages)
+
+    def old_of(text):
+        return norm_status((parse_frontmatter(text) or {}).get("status")) or "(none)"
+
+    def raw_of(text):
+        return ((parse_frontmatter(text) or {}).get("status") or "").strip()
+
+    copy_old = old_of(copy_text)
+    copy_same = raw_of(copy_text) == new and (not adopted or copy_fm.get("adopted") == adopted)
+    orig_old = old_of(original_text) if reason is None else None
+    orig_same = reason is None and raw_of(original_text) == new
+
+    rel = copy.relative_to(project)
+    out = [f"Status {copy.relative_to(drawer)} -> {new}", ""]
+    out.append(f"copy: {rel} unchanged ({new})" if copy_same else f"copy: {rel} {copy_old} -> {new}")
+    if adopted and copy_fm.get("adopted") != adopted:
+        out.append(f"adopted: {copy_fm.get('adopted') or '(none)'} -> {adopted}")
+    if reason is not None:
+        out.append(f"original: not changed ({reason})")
+    elif orig_same:
+        out.append(f"original: {original} unchanged ({new})")
+    else:
+        out.append(f"original: {original} {orig_old} -> {new}")
+
+    if args.plan:
+        result = "Result: plan only, nothing written"
+    else:
+        if not copy_same:
+            text = set_field(copy_text, "status", new)
+            if adopted:
+                text = set_field(text, "adopted", adopted)
+            write_atomic(copy, text, stat_mode(copy))
+        orig_state = "not changed"
+        if reason is None and orig_same:
+            orig_state = "unchanged"
+        elif reason is None:
+            try:
+                write_atomic(original, set_field(original_text, "status", new), stat_mode(original))
+                orig_state = "changed"
+            except OSError:
+                messages.append(MSG_NO_WRITE.format(name=workspace))
+        result = f"Result: copy {'unchanged' if copy_same else 'changed'}, original {orig_state}"
+
+    out.append("")
+    if messages:
+        out.append("Messages")
+        out.extend(f"- {m}" for m in messages)
+        out.append("")
+    out.append(result)
+    print("\n".join(out))
+    return EXIT_OK
+
+
 class Parser(argparse.ArgumentParser):
     def error(self, message):
         raise Usage(message)
@@ -753,6 +840,14 @@ def build_parser():
     mode = p_re.add_mutually_exclusive_group(required=True)
     mode.add_argument("--plan", action="store_true")
     mode.add_argument("--yes", action="store_true")
+    p_st = sub.add_parser("status", help="den Status eines Tickets setzen")
+    p_st.add_argument("--project", required=True)
+    p_st.add_argument("--ticket", required=True)
+    p_st.add_argument("--status", required=True)
+    p_st.add_argument("--adopted")
+    mode = p_st.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--plan", action="store_true")
+    mode.add_argument("--yes", action="store_true")
     return parser
 
 
@@ -769,6 +864,8 @@ def main(argv=None):
             return cmd_try(args)
         if args.command == "retarget":
             return cmd_retarget(args)
+        if args.command == "status":
+            return cmd_status(args)
         return cmd_overview(args)
     except Usage as exc:
         print(f"ticket.py: {exc}", file=sys.stderr)

@@ -7,6 +7,7 @@ Paket von AIbex AIBOS mit dem Skill `ticket`, Version 0.2.2. Er setzt Tickets an
 - **Übersicht** (`/ticket overview`): Die gesammelten, nicht abgearbeiteten Tickets nach Workspace und Projekt, mit Typ, Paket, Version, Datum, Autor und Titel.
 - **Probebetrieb** (`/ticket try`): Die Wünsche an einen Baustein, die für seine aktive Version gelten, wirken für den Rest der Session wie eine Regel. Keine Datei ändert sich.
 - **Neu platzieren** (`/ticket retarget`): Der Maintainer setzt ein Ticket auf eine neue Version, in der Kopie und im Original, nach Plan und Ja.
+- **Status setzen** (`/ticket status`): Der Maintainer setzt den Status eines Tickets (`collected`, `scheduled`, `deferred`, `done`, `rejected`; deutsche Wörter werden übersetzt), in der Kopie und im Original, nach Plan und Ja. `scheduled` braucht `adopted` mit der Zielversion.
 
 Der Status eines Tickets ist ab 0.2.2 englisch: `collected`, `scheduled` (zur Umsetzung eingeplant), `deferred`, `done`, `rejected`. Die deutschen Werte aus früheren Versionen (`aufgenommen`, `später`, `erledigt`, `abgelehnt`) liest der Skill weiter; er schreibt nur die englischen.
 
@@ -22,7 +23,7 @@ aibos --fetch skill-ticket
 
 **Freigaben des Hosts:**
 
-- `collect`, `overview`, `try`, `retarget` und `new` (für den freien Dateinamen) rufen das Skript `ticket.py` im Skill-Ordner auf (`python3 -I …/ticket.py`). AIBOS gibt nur Aufrufe von `aibos` ohne Rückfrage frei, deshalb fragt Claude Code beim Aufruf von `python3` nach. Wer das nicht will, gibt `python3 -I` mit dem Pfad des Skill-Ordners in seinen eigenen Einstellungen von Claude Code frei (`permissions.allow`). Das ist eine Einstellung des Anwenders, das Paket ändert sie nicht.
+- `collect`, `overview`, `try`, `retarget`, `status` und `new` (für den freien Dateinamen) rufen das Skript `ticket.py` im Skill-Ordner auf (`python3 -I …/ticket.py`). AIBOS gibt nur Aufrufe von `aibos` ohne Rückfrage frei, deshalb fragt Claude Code beim Aufruf von `python3` nach. Wer das nicht will, gibt `python3 -I` mit dem Pfad des Skill-Ordners in seinen eigenen Einstellungen von Claude Code frei (`permissions.allow`). Das ist eine Einstellung des Anwenders, das Paket ändert sie nicht.
 - `new` schreibt ins Postfach an der Vault-Root. Liegt sie außerhalb des Projekts, fragt Claude Code einmal nach.
 
 ## Aufruf
@@ -34,6 +35,7 @@ aibos --fetch skill-ticket
 | Übersicht | `/ticket overview`, `/ticket overview --type bug`, „Welche Tickets sind offen?“ |
 | Probebetrieb | `/ticket try` (Assistent der Session), `/ticket try skill-memo`, „Wünsche an Anja ausprobieren“ |
 | Neu platzieren | `/ticket retarget "2026-12-12-0900 Übersicht nach Datum.md" 0.3.0`, „Setz das Ticket … auf Version 0.3.0“; nur im Konzeptprojekt eines Pakets |
+| Status setzen | `/ticket status "2026-12-12-0900 Übersicht nach Datum.md" done`, „Setz das Ticket … auf erledigt“; nur im Konzeptprojekt eines Pakets |
 
 **Sicherer Aufruf:** `/ticket …` als ganzer Prompt. Ist auch `skill-improve` geholt, reagieren beide auf ähnliche Sätze; nur so wird sicher `ticket` gewählt.
 
