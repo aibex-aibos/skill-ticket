@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# skill-ticket: Hülle für "aibos --run ticket <befehl> …" (Spec 06 von AIBOS, *Laufzeit eines Befehls*; Memo 93).
+# Für Anwendungen wie das AIBOS-Studio: derselbe Aufruf wie ticket.py, ohne Skill, mit --json für Programme.
+# Nimmt das neueste python3.13 … python3.11 im PATH, sonst python3.
+pkg="${AIBOS_PACKAGE:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+py=python3
+for candidate in python3.13 python3.12 python3.11; do
+    if command -v "$candidate" >/dev/null 2>&1; then
+        py="$candidate"
+        break
+    fi
+done
+exec "$py" -I "$pkg/skills/ticket/ticket.py" "$@"

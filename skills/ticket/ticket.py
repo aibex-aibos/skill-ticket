@@ -41,6 +41,14 @@ def norm_status(value):
     return STATUS_LEGACY.get(value, value)
 
 
+def emit(args, out, data):
+    """Text für Menschen oder mit --json ein JSON-Objekt für Anwendungen (Memo 93)."""
+    if getattr(args, "json", False):
+        print(json.dumps(data, ensure_ascii=False, indent=2))
+    else:
+        print("\n".join(out))
+
+
 class Usage(Exception):
     """Aufruf falsch (Exit 2)."""
 
@@ -254,6 +262,7 @@ def cmd_collect(args):
     out = [f"Collect {project.name} — {collected_at}", f"Packages: {', '.join(packages)}", ""]
     messages, notes = [], []
     totals = {"collected": 0, "copy only": 0, "already copied": 0}
+    tickets = []
 
     for ws in workspaces:
         name = str(ws["name"])
@@ -328,6 +337,8 @@ def cmd_collect(args):
             shown = target if target.exists() or legacy is None or not legacy.is_file() else legacy
             rel = shown.relative_to(project)
             rows.append(f"  {label}  {fm['type']}  {fm['package']}  {path.stem}  -> {rel}")
+            tickets.append({"workspace": name, "result": label, "type": fm["type"], "package": fm["package"],
+                            "title": path.stem, "copy": str(rel), "original": str(path)})
 
         if rows:
             out.append(f"Workspace {name}: {counts['collected']} collected, "
@@ -353,7 +364,9 @@ def cmd_collect(args):
     out.append(f"Result: {total} tickets ({totals['collected']} collected, "
                f"{totals['copy only']} copy only, {totals['already copied']} already copied) "
                f"in {elapsed:.2f} s")
-    print("\n".join(out))
+    emit(args, out, {"command": "collect", "project": str(project), "collected_at": collected_at,
+                     "packages": packages, "tickets": tickets, "totals": totals, "messages": messages,
+                     "notes": notes, "seconds": round(elapsed, 2)})
     return EXIT_OK
 
 
@@ -412,7 +425,7 @@ def short_title(filename):
 def cmd_overview(args):
     project = check_project(args.project)
     drawer = project / MAILBOX
-    groups = {}
+    groups, items = {}, []
     if drawer.is_dir():
         for path in sorted(drawer.rglob("*.md")):
             if not path.is_file():
@@ -429,6 +442,10 @@ def cmd_overview(args):
             row = (fm.get("type", ""), fm.get("package", ""), fm.get("version", ""),
                    fm.get("date", ""), fm.get("author", ""), short_title(path.name))
             groups.setdefault(key, []).append((fm.get("date", ""), path.name, row))
+            items.append({"workspace": key[0], "project": key[1], "status": norm_status(fm.get("status")),
+                          "type": row[0], "package": row[1], "version": row[2], "date": row[3],
+                          "author": row[4], "title": path.stem, "adopted": fm.get("adopted", ""),
+                          "copy": str(path.relative_to(project))})
 
     rows = [r for items in groups.values() for _, _, r in items]
     widths = [max([len(c)] + [len(r[i]) for r in rows]) for i, c in enumerate(COLUMNS)]
@@ -453,7 +470,9 @@ def cmd_overview(args):
         out.append(f"Result: {len(rows)} not processed ({detail})")
     else:
         out.append("Result: 0 not processed")
-    print("\n".join(out))
+    items.sort(key=lambda i: (i["workspace"], i["project"], i["date"], i["copy"]))
+    emit(args, out, {"command": "overview", "project": str(project), "tickets": items,
+                     "counts": counts, "total": len(rows)})
     return EXIT_OK
 
 
@@ -783,6 +802,7 @@ def cmd_status(args):
     else:
         out.append(f"original: {original} {orig_old} -> {new}")
 
+    orig_state = ""
     if args.plan:
         result = "Result: plan only, nothing written"
     else:
@@ -808,7 +828,13 @@ def cmd_status(args):
         out.extend(f"- {m}" for m in messages)
         out.append("")
     out.append(result)
-    print("\n".join(out))
+    data = {"command": "status", "mode": "plan" if args.plan else "yes", "copy": str(rel),
+            "status_old": copy_old, "status_new": new, "adopted": adopted or copy_fm.get("adopted", ""),
+            "original": str(original) if original else "", "original_reason": reason or "",
+            "copy_changed": (not args.plan) and not copy_same,
+            "original_changed": (not args.plan) and orig_state == "changed",
+            "messages": messages, "result": result.removeprefix("Result: ")}
+    emit(args, out, data)
     return EXIT_OK
 
 
@@ -818,7 +844,7 @@ class Parser(argparse.ArgumentParser):
 
 
 def build_parser():
-    parser = Parser(prog="ticket.py", description="new-path, collect, overview, try und retarget für den Skill ticket")
+    parser = Parser(prog="ticket.py", description="new-path, collect, overview, try, retarget und status für den Skill ticket")
     sub = parser.add_subparsers(dest="command", required=True, parser_class=Parser)
     p_new = sub.add_parser("new-path", help="freien Pfad für ein neues Ticket nennen")
     p_new.add_argument("--vault-root", required=True)
@@ -827,9 +853,11 @@ def build_parser():
     p_collect = sub.add_parser("collect", help="Tickets ins Konzeptprojekt sammeln")
     p_collect.add_argument("--project", required=True)
     p_collect.add_argument("--package")
+    p_collect.add_argument("--json", action="store_true")
     p_overview = sub.add_parser("overview", help="nicht abgearbeitete Tickets zeigen")
     p_overview.add_argument("--project", required=True)
     p_overview.add_argument("--type", dest="type_")
+    p_overview.add_argument("--json", action="store_true")
     p_try = sub.add_parser("try", help="wirksame und hinfällige Tickets an einen Baustein zeigen")
     p_try.add_argument("--project", required=True)
     p_try.add_argument("--package", required=True)
@@ -845,6 +873,7 @@ def build_parser():
     p_st.add_argument("--ticket", required=True)
     p_st.add_argument("--status", required=True)
     p_st.add_argument("--adopted")
+    p_st.add_argument("--json", action="store_true")
     mode = p_st.add_mutually_exclusive_group(required=True)
     mode.add_argument("--plan", action="store_true")
     mode.add_argument("--yes", action="store_true")
@@ -869,6 +898,8 @@ def main(argv=None):
         return cmd_overview(args)
     except Usage as exc:
         print(f"ticket.py: {exc}", file=sys.stderr)
+        if "--json" in (argv if argv is not None else sys.argv[1:]):
+            print(json.dumps({"error": str(exc), "exit": EXIT_USAGE}, ensure_ascii=False))
         return EXIT_USAGE
     except WorkspaceListError as exc:
         print(f"ticket.py: {exc}", file=sys.stderr)

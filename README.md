@@ -64,6 +64,18 @@ Ein Ticket ist **wirksam**, wenn es ein Wunsch (`improvement`) im Postfach der e
 
 **IMPROVED:** In einer Session gilt entweder IMPROVED von `skill-improve` oder der Probebetrieb von `skill-ticket`, nicht beides. Ist IMPROVED an, lehnt `/ticket try` ab.
 
+## Für Anwendungen
+
+Anwendungen wie das AIBOS-Studio rufen das Skript ohne Skill auf, über den Befehl des Pakets:
+
+```bash
+aibos --run ticket collect  --project "<projekt>" --json
+aibos --run ticket overview --project "<projekt>" --json
+aibos --run ticket status   --project "<projekt>" --ticket "<kopie>" --status done --plan|--yes --json
+```
+
+`aibos --run` fragt nicht nach (Spec 06 von AIBOS, *Laufzeit eines Befehls*); ein schreibender Aufruf wie `status --yes` gilt damit als Entscheidung der Anwendung. Mit `--json` kommt ein JSON-Objekt auf stdout, mit `command` und den Feldern des Befehls (`tickets`, `totals`, `messages`, `notes` bei `collect`; `tickets` mit `status`, `adopted`, `copy` bei `overview`; `status_old`, `status_new`, `copy_changed`, `original_changed`, `result` bei `status`). Bei Exit 2 steht dort `{"error": …, "exit": 2}`. Die Hülle `commands/ticket` nimmt das neueste `python3.13` bis `python3.11` im `PATH`, sonst `python3`.
+
 ## Testhilfe
 
 Ist die Umgebungsvariable `SKILL_TICKET_HOME` gesetzt, ruft `ticket.py` den Weiterleiter `$SKILL_TICKET_HOME/.aibos/bin/aibos` mit `HOME=$SKILL_TICKET_HOME` auf und liest so die Workspace-Liste eines Test-HOME. Sie dient nur Tests; im Alltag bleibt sie ungesetzt.
