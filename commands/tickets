@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# skill-ticket: Hülle für "aibos --run ticket <befehl> …" (Spec 06 von AIBOS, *Laufzeit eines Befehls*; Memo 93).
+# skill-ticket: Hülle für "aibos --run tickets <befehl> …" (Spec 06 von AIBOS, *Laufzeit eines Befehls*; Memo 93). Der Name ist nicht `ticket`, weil Elementnamen im Paket eindeutig sein müssen.
 # Für Anwendungen wie das AIBOS-Studio: derselbe Aufruf wie ticket.py, ohne Skill, mit --json für Programme.
 # Nimmt das neueste python3.13 … python3.11 im PATH, sonst python3.
 pkg="${AIBOS_PACKAGE:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"

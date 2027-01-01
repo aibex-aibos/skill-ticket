@@ -69,12 +69,12 @@ Ein Ticket ist **wirksam**, wenn es ein Wunsch (`improvement`) im Postfach der e
 Anwendungen wie das AIBOS-Studio rufen das Skript ohne Skill auf, über den Befehl des Pakets:
 
 ```bash
-aibos --run ticket collect  --project "<projekt>" --json
-aibos --run ticket overview --project "<projekt>" --json
-aibos --run ticket status   --project "<projekt>" --ticket "<kopie>" --status done --plan|--yes --json
+aibos --run tickets collect  --project "<projekt>" --json
+aibos --run tickets overview --project "<projekt>" --json
+aibos --run tickets status   --project "<projekt>" --ticket "<kopie>" --status done --plan|--yes --json
 ```
 
-`aibos --run` fragt nicht nach (Spec 06 von AIBOS, *Laufzeit eines Befehls*); ein schreibender Aufruf wie `status --yes` gilt damit als Entscheidung der Anwendung. Mit `--json` kommt ein JSON-Objekt auf stdout, mit `command` und den Feldern des Befehls (`tickets`, `totals`, `messages`, `notes` bei `collect`; `tickets` mit `status`, `adopted`, `copy` bei `overview`; `status_old`, `status_new`, `copy_changed`, `original_changed`, `result` bei `status`). Bei Exit 2 steht dort `{"error": …, "exit": 2}`. Die Hülle `commands/ticket` nimmt das neueste `python3.13` bis `python3.11` im `PATH`, sonst `python3`.
+`aibos --run` fragt nicht nach (Spec 06 von AIBOS, *Laufzeit eines Befehls*); ein schreibender Aufruf wie `status --yes` gilt damit als Entscheidung der Anwendung. Mit `--json` kommt ein JSON-Objekt auf stdout, mit `command` und den Feldern des Befehls (`tickets`, `totals`, `messages`, `notes` bei `collect`; `tickets` mit `status`, `adopted`, `copy` bei `overview`; `status_old`, `status_new`, `copy_changed`, `original_changed`, `result` bei `status`). Bei Exit 2 steht dort `{"error": …, "exit": 2}`. Die Hülle `commands/tickets` nimmt das neueste `python3.13` bis `python3.11` im `PATH`, sonst `python3`.
 
 ## Testhilfe
 
