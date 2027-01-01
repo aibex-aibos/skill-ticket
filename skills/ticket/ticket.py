@@ -8,6 +8,8 @@ Aufruf:
     python3 -I ticket.py try      --project <pfad> --package <paket>
     python3 -I ticket.py retarget --project <pfad> --ticket <ticket> --version <version> --plan|--yes
     python3 -I ticket.py status   --project <pfad> --ticket <ticket> --status <wert> [--adopted <text>] --plan|--yes
+    python3 -I ticket.py list     --project <pfad> [--package <paket>] [--state open|deferred|closed] [--json]
+    python3 -I ticket.py get      --project <pfad> --ticket <ticket> [--json]
 
 Nur Standardbibliothek. Exit: 0 gelaufen, 2 Aufruf falsch, 3 Workspace-Liste nicht lesbar.
 """
@@ -31,8 +33,10 @@ MAILBOX = Path("@") / "@!Ticket"
 # Status-Werte ab 0.2.2 englisch (Memo 91); die deutschen aus 0.1–0.2.1 werden weiter gelesen.
 STATUS_COLLECTED = "collected"
 STATUS_SCHEDULED = "scheduled"  # zur Umsetzung eingeplant; gesetzt vom Assistenten, nicht vom Skript
-PENDING_STATUS = (STATUS_COLLECTED, STATUS_SCHEDULED)  # in overview nicht abgearbeitet
-STATUS_LEGACY = {"aufgenommen": "collected", "später": "deferred", "erledigt": "done", "abgelehnt": "rejected"}
+STATUS_IMPLEMENTED = "implemented"  # umgesetzt, aber noch nicht veröffentlicht (Memo 94)
+PENDING_STATUS = (STATUS_COLLECTED, STATUS_SCHEDULED, STATUS_IMPLEMENTED)  # in overview nicht abgearbeitet
+STATUS_LEGACY = {"aufgenommen": "collected", "später": "deferred", "erledigt": "done", "abgelehnt": "rejected",
+                 "umgesetzt": "implemented"}
 
 
 def norm_status(value):
@@ -478,7 +482,7 @@ def cmd_overview(args):
 
 # ---------------------------------------------------------------- try (Spec 02, *Aktive Version*; Spec 04, *try*)
 
-EFFECTIVE_STATUS = ("", "collected", "scheduled", "deferred")
+EFFECTIVE_STATUS = ("", "collected", "scheduled", "implemented", "deferred")
 
 
 def unquote(value):
@@ -760,7 +764,7 @@ def cmd_retarget(args):
 
 # ---------------------------------------------------------------- status (Memo 92)
 
-STATUS_VALUES = ("collected", "scheduled", "deferred", "done", "rejected")
+STATUS_VALUES = ("collected", "scheduled", "implemented", "deferred", "done", "rejected")
 STATUS_INPUT = dict(STATUS_LEGACY, eingeplant="scheduled", gesammelt="collected")
 
 
@@ -838,6 +842,94 @@ def cmd_status(args):
     return EXIT_OK
 
 
+# ---------------------------------------------------------------- list und get (Memo 94)
+
+def ticket_state(status, source):
+    """open, deferred oder closed: offen ohne Status, als Kopie auch collected/scheduled/implemented."""
+    if not status:
+        return "open"
+    if status == "deferred":
+        return "deferred"
+    if source == "copy" and status in PENDING_STATUS:
+        return "open"
+    return "closed"
+
+
+def ticket_record(path, fm, source, base):
+    status = norm_status(fm.get("status"))
+    return {"source": source, "path": str(path), "file": str(path.relative_to(base)),
+            "status": status, "state": ticket_state(status, source),
+            "type": fm.get("type", ""), "package": unquote(fm.get("package")), "version": unquote(fm.get("version")),
+            "date": fm.get("date", ""), "author": fm.get("author", ""), "project": fm.get("project", "."),
+            "workspace": fm.get("workspace", ""), "title": path.stem, "adopted": fm.get("adopted", ""),
+            "collected": fm.get("collected", "")}
+
+
+def read_records(folder, source, recursive, package=None):
+    records = []
+    if not folder.is_dir():
+        return records
+    paths = folder.rglob("*.md") if recursive else folder.glob("*.md")
+    for path in sorted(paths):
+        if not path.is_file() or any(part.startswith(".") for part in path.relative_to(folder).parts):
+            continue
+        try:
+            fm = parse_frontmatter(read_text(path))
+        except (OSError, UnicodeDecodeError):
+            continue
+        if not fm or not fm.get("type") or not fm.get("package"):
+            continue
+        if package and unquote(fm.get("package")) != package:
+            continue
+        records.append(ticket_record(path, fm, source, folder))
+    return records
+
+
+def cmd_list(args):
+    project = check_project(args.project)
+    root = find_vault_root(project)
+    mailbox = (root / MAILBOX) if root else None
+    records = read_records(mailbox, "mailbox", False, args.package) if mailbox else []
+    records += read_records(project / MAILBOX, "copy", True, args.package)
+    if args.state:
+        records = [r for r in records if r["state"] == args.state]
+    records.sort(key=lambda r: (r["date"], r["title"]), reverse=True)
+    counts = {}
+    for r in records:
+        counts[r["state"]] = counts.get(r["state"], 0) + 1
+    out = [f"Tickets of {project.name} — mailbox {mailbox if mailbox else '(none)'}", ""]
+    for r in records:
+        out.append(f"  {r['state']:<8}  {r['status'] or '-':<11}  {r['source']:<7}  {r['type']:<11}  "
+                   f"{r['package']}  {r['title']}")
+    if records:
+        out.append("")
+    detail = ", ".join(f"{n} {s}" for s, n in sorted(counts.items()))
+    out.append(f"Result: {len(records)} tickets" + (f" ({detail})" if detail else ""))
+    emit(args, out, {"command": "list", "project": str(project), "mailbox": str(mailbox) if mailbox else "",
+                     "tickets": records, "counts": counts, "total": len(records)})
+    return EXIT_OK
+
+
+def cmd_get(args):
+    project = check_project(args.project)
+    drawer, copy, copy_text, copy_fm = load_copy(project, args.ticket)
+    messages = []
+    original, original_text, reason = locate_original(copy, copy_fm.get("workspace", ""), messages)
+    if reason == "no write permission":
+        reason = None  # lesen geht
+        messages = [m for m in messages if m != MSG_NO_WRITE.format(name=copy_fm.get("workspace", ""))]
+    rec = ticket_record(copy, copy_fm, "copy", drawer)
+    orig_status = norm_status((parse_frontmatter(original_text) or {}).get("status")) if original_text else ""
+    out = [f"Ticket {rec['file']}", "",
+           f"copy: {rec['status'] or '(none)'} ({rec['state']})" + (f", adopted {rec['adopted']}" if rec["adopted"] else ""),
+           f"original: {orig_status or '(none)'}" if reason is None else f"original: not read ({reason})"]
+    if messages:
+        out += ["", "Messages"] + [f"- {m}" for m in messages]
+    emit(args, out, dict(rec, command="get", original=str(original) if original else "",
+                         original_status=orig_status, original_reason=reason or "", messages=messages))
+    return EXIT_OK
+
+
 class Parser(argparse.ArgumentParser):
     def error(self, message):
         raise Usage(message)
@@ -868,6 +960,15 @@ def build_parser():
     mode = p_re.add_mutually_exclusive_group(required=True)
     mode.add_argument("--plan", action="store_true")
     mode.add_argument("--yes", action="store_true")
+    p_li = sub.add_parser("list", help="alle Tickets aus Postfach und Mappe mit Status")
+    p_li.add_argument("--project", required=True)
+    p_li.add_argument("--package")
+    p_li.add_argument("--state", choices=("open", "deferred", "closed"))
+    p_li.add_argument("--json", action="store_true")
+    p_get = sub.add_parser("get", help="den Status eines Tickets lesen")
+    p_get.add_argument("--project", required=True)
+    p_get.add_argument("--ticket", required=True)
+    p_get.add_argument("--json", action="store_true")
     p_st = sub.add_parser("status", help="den Status eines Tickets setzen")
     p_st.add_argument("--project", required=True)
     p_st.add_argument("--ticket", required=True)
@@ -895,6 +996,10 @@ def main(argv=None):
             return cmd_retarget(args)
         if args.command == "status":
             return cmd_status(args)
+        if args.command == "list":
+            return cmd_list(args)
+        if args.command == "get":
+            return cmd_get(args)
         return cmd_overview(args)
     except Usage as exc:
         print(f"ticket.py: {exc}", file=sys.stderr)

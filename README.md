@@ -9,7 +9,7 @@ Paket von AIbex AIBOS mit dem Skill `ticket`, Version 0.2.2. Er setzt Tickets an
 - **Neu platzieren** (`/ticket retarget`): Der Maintainer setzt ein Ticket auf eine neue Version, in der Kopie und im Original, nach Plan und Ja.
 - **Status setzen** (`/ticket status`): Der Maintainer setzt den Status eines Tickets (`collected`, `scheduled`, `deferred`, `done`, `rejected`; deutsche Wörter werden übersetzt), in der Kopie und im Original, nach Plan und Ja. `scheduled` braucht `adopted` mit der Zielversion.
 
-Der Status eines Tickets ist ab 0.2.2 englisch: `collected`, `scheduled` (zur Umsetzung eingeplant), `deferred`, `done`, `rejected`. Die deutschen Werte aus früheren Versionen (`aufgenommen`, `später`, `erledigt`, `abgelehnt`) liest der Skill weiter; er schreibt nur die englischen.
+Der Status eines Tickets ist ab 0.2.2 englisch: `collected`, `scheduled` (zur Umsetzung eingeplant), `implemented` (umgesetzt, noch nicht veröffentlicht), `deferred`, `done`, `rejected`. Die deutschen Werte aus früheren Versionen (`aufgenommen`, `umgesetzt`, `später`, `erledigt`, `abgelehnt`) liest der Skill weiter; er schreibt nur die englischen.
 
 Tickets haben die Typen Wunsch (`improvement`), Fehler (`bug`), Frage (`question`), Aufgabe (`task`) oder einen eigenen Typ. Das Format ist das von `skill-improve` 0.3.0.
 
@@ -23,7 +23,7 @@ aibos --fetch skill-ticket
 
 **Freigaben des Hosts:**
 
-- `collect`, `overview`, `try`, `retarget`, `status` und `new` (für den freien Dateinamen) rufen das Skript `ticket.py` im Skill-Ordner auf (`python3 -I …/ticket.py`). AIBOS gibt nur Aufrufe von `aibos` ohne Rückfrage frei, deshalb fragt Claude Code beim Aufruf von `python3` nach. Wer das nicht will, gibt `python3 -I` mit dem Pfad des Skill-Ordners in seinen eigenen Einstellungen von Claude Code frei (`permissions.allow`). Das ist eine Einstellung des Anwenders, das Paket ändert sie nicht.
+- Der Skill ruft das Skript über `aibos --run tickets …` auf (ab 0.2.2); AIBOS gibt das ohne Rückfrage frei. Nur wenn der Befehl fehlt, ruft er `python3 -I …/ticket.py` auf, und Claude Code fragt nach `python3`.
 - `new` schreibt ins Postfach an der Vault-Root. Liegt sie außerhalb des Projekts, fragt Claude Code einmal nach.
 
 ## Aufruf
@@ -71,10 +71,12 @@ Anwendungen wie das AIBOS-Studio rufen das Skript ohne Skill auf, über den Befe
 ```bash
 aibos --run tickets collect  --project "<projekt>" --json
 aibos --run tickets overview --project "<projekt>" --json
+aibos --run tickets list     --project "<projekt>" [--package <paket>] [--state open|deferred|closed] --json
+aibos --run tickets get      --project "<projekt>" --ticket "<kopie>" --json
 aibos --run tickets status   --project "<projekt>" --ticket "<kopie>" --status done --plan|--yes --json
 ```
 
-`aibos --run` fragt nicht nach (Spec 06 von AIBOS, *Laufzeit eines Befehls*); ein schreibender Aufruf wie `status --yes` gilt damit als Entscheidung der Anwendung. Mit `--json` kommt ein JSON-Objekt auf stdout, mit `command` und den Feldern des Befehls (`tickets`, `totals`, `messages`, `notes` bei `collect`; `tickets` mit `status`, `adopted`, `copy` bei `overview`; `status_old`, `status_new`, `copy_changed`, `original_changed`, `result` bei `status`). Bei Exit 2 steht dort `{"error": …, "exit": 2}`. Die Hülle `commands/tickets` nimmt das neueste `python3.13` bis `python3.11` im `PATH`, sonst `python3`.
+`aibos --run` fragt nicht nach (Spec 06 von AIBOS, *Laufzeit eines Befehls*); ein schreibender Aufruf wie `status --yes` gilt damit als Entscheidung der Anwendung. Mit `--json` kommt ein JSON-Objekt auf stdout, mit `command` und den Feldern des Befehls (`tickets`, `totals`, `messages`, `notes` bei `collect`; `tickets` mit `status`, `adopted`, `copy` bei `overview`; `status_old`, `status_new`, `copy_changed`, `original_changed`, `result` bei `status`; `tickets` mit `source` (`mailbox` oder `copy`), `status`, `state` (`open`, `deferred`, `closed`) bei `list`; dieselben Felder für ein Ticket und `original_status` bei `get`). Bei Exit 2 steht dort `{"error": …, "exit": 2}`. Die Hülle `commands/tickets` nimmt das neueste `python3.13` bis `python3.11` im `PATH`, sonst `python3`.
 
 ## Testhilfe
 
