@@ -600,7 +600,7 @@ MSG_ORIGINAL_GONE = "Das Original von {file} liegt nicht mehr in {workspace}; ge
 
 
 def find_copy(drawer, ticket):
-    """Kopie in der Schublade: Pfad relativ zur Schublade, sonst Dateiname (S39)."""
+    """Kopie in der Mappe @/@!Ticket/: Pfad relativ zur Mappe, sonst Dateiname (S39)."""
     if not ticket.strip():
         raise Usage("--ticket is empty")
     candidate = drawer / ticket
