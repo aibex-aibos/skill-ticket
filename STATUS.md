@@ -5,4 +5,4 @@ Rapid Prototyping `rp-2027-01-01-01`, Sprint-Ziel aus dem Ticket „Mappe statt 
 | # | Teilziel | Stand | Ergebnis |
 |---|---|---|---|
 | T1 | „Mappe `@/@!Ticket/`“ statt „Schublade“ in Skill, README und Skript | ☑ | `v0.2.2-rc1` |
-| T2 | Englische Status-Werte `collected`, `deferred`, `done`, `rejected`; deutsche weiter gelesen | ☑ | `v0.2.2-rc2` |
+| T2 | Englische Status-Werte `collected`, `scheduled`, `deferred`, `done`, `rejected`; deutsche weiter gelesen | ☑ | `v0.2.2-rc2`, `scheduled` in `v0.2.2-rc3` |

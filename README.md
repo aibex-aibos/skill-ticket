@@ -8,7 +8,7 @@ Paket von AIbex AIBOS mit dem Skill `ticket`, Version 0.2.2. Er setzt Tickets an
 - **Probebetrieb** (`/ticket try`): Die Wünsche an einen Baustein, die für seine aktive Version gelten, wirken für den Rest der Session wie eine Regel. Keine Datei ändert sich.
 - **Neu platzieren** (`/ticket retarget`): Der Maintainer setzt ein Ticket auf eine neue Version, in der Kopie und im Original, nach Plan und Ja.
 
-Der Status eines Tickets ist ab 0.2.2 englisch: `collected`, `deferred`, `done`, `rejected`. Die deutschen Werte aus früheren Versionen (`aufgenommen`, `später`, `erledigt`, `abgelehnt`) liest der Skill weiter; er schreibt nur die englischen.
+Der Status eines Tickets ist ab 0.2.2 englisch: `collected`, `scheduled` (zur Umsetzung eingeplant), `deferred`, `done`, `rejected`. Die deutschen Werte aus früheren Versionen (`aufgenommen`, `später`, `erledigt`, `abgelehnt`) liest der Skill weiter; er schreibt nur die englischen.
 
 Tickets haben die Typen Wunsch (`improvement`), Fehler (`bug`), Frage (`question`), Aufgabe (`task`) oder einen eigenen Typ. Das Format ist das von `skill-improve` 0.3.0.
 
@@ -48,7 +48,7 @@ Gesammelt wird nur in einem Konzeptprojekt: ein Projekt mit `@/`, einem zugeordn
 | Kopie schon vorhanden | nicht noch einmal kopiert; das Original wird markiert, sobald es beschreibbar ist | `already copied` |
 | Workspace fehlt oder nicht gebunden | nichts | „Workspace <name> ist nicht erreichbar (<state>)“ |
 
-Die Kopie trägt dazu `workspace` und dieselben Zeilen `status` und `collected`. Wer ein Ticket abgearbeitet hat, setzt in der Kopie von Hand `status: done`, `rejected` oder `deferred`; danach zeigt `overview` sie nicht mehr. Das Original bleibt bei `collected`.
+Die Kopie trägt dazu `workspace` und dieselben Zeilen `status` und `collected`. Wer ein Ticket abgearbeitet hat, setzt in der Kopie von Hand `status: done`, `rejected` oder `deferred`; danach zeigt `overview` sie nicht mehr. Ist ein Ticket zur Umsetzung eingeplant, steht in der Kopie `status: scheduled` mit `adopted`; `overview` zeigt es weiter. Das Original bleibt bei `collected`.
 
 **Neben `skill-improve`:** Beide sammeln nur Tickets ohne `status`. Wer zuerst sammelt, markiert; der andere lässt das Ticket liegen. Das Sammeln als Memos gibt es nur in `skill-improve`.
 

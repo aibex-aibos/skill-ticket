@@ -29,6 +29,8 @@ MAILBOX = Path("@") / "@!Ticket"
 
 # Status-Werte ab 0.2.2 englisch (Memo 91); die deutschen aus 0.1–0.2.1 werden weiter gelesen.
 STATUS_COLLECTED = "collected"
+STATUS_SCHEDULED = "scheduled"  # zur Umsetzung eingeplant; gesetzt vom Assistenten, nicht vom Skript
+PENDING_STATUS = (STATUS_COLLECTED, STATUS_SCHEDULED)  # in overview nicht abgearbeitet
 STATUS_LEGACY = {"aufgenommen": "collected", "später": "deferred", "erledigt": "done", "abgelehnt": "rejected"}
 
 
@@ -418,7 +420,7 @@ def cmd_overview(args):
                 fm = parse_frontmatter(read_text(path))
             except (OSError, UnicodeDecodeError):
                 continue
-            if not fm or norm_status(fm.get("status")) != STATUS_COLLECTED:
+            if not fm or norm_status(fm.get("status")) not in PENDING_STATUS:
                 continue
             if args.type_ and fm.get("type") != args.type_:
                 continue
@@ -456,7 +458,7 @@ def cmd_overview(args):
 
 # ---------------------------------------------------------------- try (Spec 02, *Aktive Version*; Spec 04, *try*)
 
-EFFECTIVE_STATUS = ("", "collected", "deferred")
+EFFECTIVE_STATUS = ("", "collected", "scheduled", "deferred")
 
 
 def unquote(value):

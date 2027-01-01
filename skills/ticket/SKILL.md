@@ -45,9 +45,9 @@ Welcher Weg gilt, sagt der Satz. Bei `/ticket` ohne Text fragst du mit dem Auswa
 | Konzeptprojekt | ein Projekt mit Paket-Repos unter `@Package/<paket>/manifest.yaml` |
 | Mappe `@/@!Ticket/` | `<konzeptprojekt>/@/@!Ticket/`, darin die Kopien gesammelter Tickets in einer Ebene: `<workspace>-<projektordner>/`, bei `project: .` `<workspace>/`; `<projektordner>` ist der letzte Teil von `project` |
 | offen | ein Ticket ohne Feld `status` |
-| Status | `collected` (gesammelt), `deferred` (später), `done` (erledigt), `rejected` (abgelehnt). Das Skript schreibt nur diese Werte; ältere Tickets mit `aufgenommen`, `später`, `erledigt`, `abgelehnt` gelten gleich. Setzt du einen Status von Hand, nimmst du den englischen Wert |
+| Status | `collected` (gesammelt), `scheduled` (zur Umsetzung eingeplant, mit `adopted`; setzt der Assistent des Konzeptprojekts), `deferred` (später), `done` (erledigt), `rejected` (abgelehnt). Das Skript schreibt nur diese Werte; ältere Tickets mit `aufgenommen`, `später`, `erledigt`, `abgelehnt` gelten gleich. Setzt du einen Status von Hand, nimmst du den englischen Wert |
 | aktive Version | die Version des Bausteins in der Kette des Projekts der Session; `ticket.py try` bestimmt sie |
-| wirksam | ein Ticket im Postfach der eigenen Vault-Root mit `type: improvement`, ohne `status` oder mit `collected` bzw. `deferred`, dessen `version` genau gleich der aktiven Version seines `package` ist; eine Vorabkennung wie `-rc1` gehört zur Version |
+| wirksam | ein Ticket im Postfach der eigenen Vault-Root mit `type: improvement`, ohne `status` oder mit `collected`, `scheduled` oder `deferred`, dessen `version` genau gleich der aktiven Version seines `package` ist; eine Vorabkennung wie `-rc1` gehört zur Version |
 | hinfällig | ein Ticket wie *wirksam*, aber mit anderer `version` oder ohne `version` |
 | Sync anbieten | nur, wenn der Block `<aibos-workspace>` deines Master-Kontexts `sync: auto` oder `sync: manual` nennt und der Name des Projekts der Session nicht `P-Probe-` enthält. Dann fragst du, ob du `/aibos-sync` für die Vault-Root aufrufen sollst, und tust es nur nach Ja. In einem Testprojekt bietest du keinen Sync an und kündigst keinen an |
 
@@ -138,7 +138,7 @@ Danach nennst du `/ticket overview` als nächsten Schritt und bietest den Sync f
 
 Liest nur. Prüfung C1 wie bei `collect`. Ein Aufruf: `python3 -I <ordner>/ticket.py overview --project "<projekt>"`, mit `--type <typ>` dazu. Gib die Ausgabe des Skripts unverändert als Codeblock wieder und schreib darunter einen Satz mit der Zahl aus `Result`.
 
-Gezeigt werden die Kopien in der Mappe `@/@!Ticket/` mit `status: collected`, gruppiert nach Workspace und Projekt. Die Werte `done`, `rejected` und `deferred` setzen der Assistent des Konzeptprojekts oder der User von Hand in der Kopie; solche Kopien zeigt `overview` nicht mehr.
+Gezeigt werden die Kopien in der Mappe `@/@!Ticket/` mit `status: collected` oder `scheduled`, gruppiert nach Workspace und Projekt. Die Werte `done`, `rejected` und `deferred` setzen der Assistent des Konzeptprojekts oder der User von Hand in der Kopie; solche Kopien zeigt `overview` nicht mehr.
 
 ## /ticket try [<paket oder name>]
 
