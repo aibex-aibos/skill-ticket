@@ -27,6 +27,16 @@ EXIT_WORKSPACES = 3
 
 MAILBOX = Path("@") / "@!Ticket"
 
+# Status-Werte ab 0.2.2 englisch (Memo 91); die deutschen aus 0.1–0.2.1 werden weiter gelesen.
+STATUS_COLLECTED = "collected"
+STATUS_LEGACY = {"aufgenommen": "collected", "später": "deferred", "erledigt": "done", "abgelehnt": "rejected"}
+
+
+def norm_status(value):
+    """Status eines Tickets in der englischen Form; ohne Status ''."""
+    value = (value or "").strip()
+    return STATUS_LEGACY.get(value, value)
+
 
 class Usage(Exception):
     """Aufruf falsch (Exit 2)."""
@@ -236,7 +246,7 @@ def cmd_collect(args):
     collected_at = time.strftime("%Y-%m-%dT%H:%M:%S%z")
     collected_at = f"{collected_at[:-2]}:{collected_at[-2:]}"
     drawer = project / MAILBOX
-    mark_lines = ["status: aufgenommen", f"collected: {collected_at}"]
+    mark_lines = [f"status: {STATUS_COLLECTED}", f"collected: {collected_at}"]
 
     out = [f"Collect {project.name} — {collected_at}", f"Packages: {', '.join(packages)}", ""]
     messages, notes = [], []
@@ -408,7 +418,7 @@ def cmd_overview(args):
                 fm = parse_frontmatter(read_text(path))
             except (OSError, UnicodeDecodeError):
                 continue
-            if not fm or fm.get("status") != "aufgenommen":
+            if not fm or norm_status(fm.get("status")) != STATUS_COLLECTED:
                 continue
             if args.type_ and fm.get("type") != args.type_:
                 continue
@@ -446,7 +456,7 @@ def cmd_overview(args):
 
 # ---------------------------------------------------------------- try (Spec 02, *Aktive Version*; Spec 04, *try*)
 
-EFFECTIVE_STATUS = ("", "aufgenommen", "später")
+EFFECTIVE_STATUS = ("", "collected", "deferred")
 
 
 def unquote(value):
@@ -564,7 +574,7 @@ def cmd_try(args):
             continue
         if not fm or fm.get("type") != "improvement" or unquote(fm.get("package")) != package:
             continue
-        status = fm.get("status", "")
+        status = norm_status(fm.get("status"))
         if status not in EFFECTIVE_STATUS:
             continue
         ticket_version = unquote(fm.get("version"))

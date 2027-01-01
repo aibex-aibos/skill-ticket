@@ -3,10 +3,12 @@
 Paket von AIbex AIBOS mit dem Skill `ticket`, Version 0.2.2. Er setzt Tickets an AIBOS-Pakete ab, sammelt sie aus allen Workspaces ins Konzeptprojekt, zeigt die offenen und probiert die wirksamen für eine Session aus.
 
 - **Absetzen** (`/ticket new`): Ein Anwender setzt ein Ticket ab, ohne Rückfrage. Typ, Baustein und Version ergeben sich aus dem Satz. Das Ticket landet im verborgenen Postfach `<vault-root>/@/@!Ticket/`. Danach kommen eine kurze Zusammenfassung und die Frage „Ticket anschauen?“, die man übergehen kann.
-- **Sammeln** (`/ticket collect`): Der Maintainer holt die offenen Tickets an seine Pakete aus den Postfächern **aller Workspaces des Rechners** in die Mappe `<konzeptprojekt>/@/@!Ticket/<workspace>-<projektordner>/` (eine Ebene; `<projektordner>` ist der letzte Teil des Projektpfads, an der Vault-Root nur `<workspace>/`). Im Original setzt er `status: aufgenommen` und `collected`; gelöscht und committet wird nichts. Hat ein Workspace kein Schreibrecht, wird nur kopiert, und der Bericht meldet das.
+- **Sammeln** (`/ticket collect`): Der Maintainer holt die offenen Tickets an seine Pakete aus den Postfächern **aller Workspaces des Rechners** in die Mappe `<konzeptprojekt>/@/@!Ticket/<workspace>-<projektordner>/` (eine Ebene; `<projektordner>` ist der letzte Teil des Projektpfads, an der Vault-Root nur `<workspace>/`). Im Original setzt er `status: collected` und `collected`; gelöscht und committet wird nichts. Hat ein Workspace kein Schreibrecht, wird nur kopiert, und der Bericht meldet das.
 - **Übersicht** (`/ticket overview`): Die gesammelten, nicht abgearbeiteten Tickets nach Workspace und Projekt, mit Typ, Paket, Version, Datum, Autor und Titel.
 - **Probebetrieb** (`/ticket try`): Die Wünsche an einen Baustein, die für seine aktive Version gelten, wirken für den Rest der Session wie eine Regel. Keine Datei ändert sich.
 - **Neu platzieren** (`/ticket retarget`): Der Maintainer setzt ein Ticket auf eine neue Version, in der Kopie und im Original, nach Plan und Ja.
+
+Der Status eines Tickets ist ab 0.2.2 englisch: `collected`, `deferred`, `done`, `rejected`. Die deutschen Werte aus früheren Versionen (`aufgenommen`, `später`, `erledigt`, `abgelehnt`) liest der Skill weiter; er schreibt nur die englischen.
 
 Tickets haben die Typen Wunsch (`improvement`), Fehler (`bug`), Frage (`question`), Aufgabe (`task`) oder einen eigenen Typ. Das Format ist das von `skill-improve` 0.3.0.
 
@@ -41,18 +43,18 @@ Gesammelt wird nur in einem Konzeptprojekt: ein Projekt mit `@/`, einem zugeordn
 
 | Lage im Workspace | was `collect` tut | Bericht |
 |---|---|---|
-| Postfach beschreibbar | Kopie in die Mappe `@/@!Ticket/`, Original mit `status: aufgenommen` und `collected` markiert | `collected` |
+| Postfach beschreibbar | Kopie in die Mappe `@/@!Ticket/`, Original mit `status: collected` und `collected` markiert | `collected` |
 | kein Schreibrecht | nur Kopie, Original unverändert | `copy only` und die Meldung „Workspace <name> hat keine Schreibrechte für das Ticket-System, das sollte geändert werden“ |
 | Kopie schon vorhanden | nicht noch einmal kopiert; das Original wird markiert, sobald es beschreibbar ist | `already copied` |
 | Workspace fehlt oder nicht gebunden | nichts | „Workspace <name> ist nicht erreichbar (<state>)“ |
 
-Die Kopie trägt dazu `workspace` und dieselben Zeilen `status` und `collected`. Wer ein Ticket abgearbeitet hat, setzt in der Kopie von Hand `status: erledigt`, `abgelehnt` oder `später`; danach zeigt `overview` sie nicht mehr. Das Original bleibt bei `aufgenommen`.
+Die Kopie trägt dazu `workspace` und dieselben Zeilen `status` und `collected`. Wer ein Ticket abgearbeitet hat, setzt in der Kopie von Hand `status: done`, `rejected` oder `deferred`; danach zeigt `overview` sie nicht mehr. Das Original bleibt bei `collected`.
 
 **Neben `skill-improve`:** Beide sammeln nur Tickets ohne `status`. Wer zuerst sammelt, markiert; der andere lässt das Ticket liegen. Das Sammeln als Memos gibt es nur in `skill-improve`.
 
 ## Probebetrieb
 
-Ein Ticket ist **wirksam**, wenn es ein Wunsch (`improvement`) im Postfach der eigenen Vault-Root ist, ohne `status` oder mit `aufgenommen` bzw. `später`, und seine `version` genau der aktiven Version des Bausteins entspricht. Die aktive Version steht in der ersten `.aibos/lock.yaml` der Kette, bei einem Paket im Konzeptprojekt in seinem Manifest, bei einem lokalen Blueprint in seinem Frontmatter. Ein Ticket mit anderer Version oder ohne Version ist **hinfällig**. Beispiel: Ist `assistant-anja` 0.10.0 geholt, gilt ein Wunsch an 0.9.1 nicht mehr. Soll er weiter gelten, setzt ihn der Maintainer mit `/ticket retarget` auf 0.10.0.
+Ein Ticket ist **wirksam**, wenn es ein Wunsch (`improvement`) im Postfach der eigenen Vault-Root ist, ohne `status` oder mit `collected` bzw. `deferred`, und seine `version` genau der aktiven Version des Bausteins entspricht. Die aktive Version steht in der ersten `.aibos/lock.yaml` der Kette, bei einem Paket im Konzeptprojekt in seinem Manifest, bei einem lokalen Blueprint in seinem Frontmatter. Ein Ticket mit anderer Version oder ohne Version ist **hinfällig**. Beispiel: Ist `assistant-anja` 0.10.0 geholt, gilt ein Wunsch an 0.9.1 nicht mehr. Soll er weiter gelten, setzt ihn der Maintainer mit `/ticket retarget` auf 0.10.0.
 
 `/ticket try` zeigt die wirksamen und hinfälligen Tickets und fragt, welche geladen werden. Danach trägt jede Antwort 🏗️ am Prefix des Assistenten oder, ohne Prefix, die Zeile `TRY: <paket> <version>`. Abschalten geht nur mit einer neuen Session.
 

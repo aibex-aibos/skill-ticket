@@ -45,8 +45,9 @@ Welcher Weg gilt, sagt der Satz. Bei `/ticket` ohne Text fragst du mit dem Auswa
 | Konzeptprojekt | ein Projekt mit Paket-Repos unter `@Package/<paket>/manifest.yaml` |
 | Mappe `@/@!Ticket/` | `<konzeptprojekt>/@/@!Ticket/`, darin die Kopien gesammelter Tickets in einer Ebene: `<workspace>-<projektordner>/`, bei `project: .` `<workspace>/`; `<projektordner>` ist der letzte Teil von `project` |
 | offen | ein Ticket ohne Feld `status` |
+| Status | `collected` (gesammelt), `deferred` (später), `done` (erledigt), `rejected` (abgelehnt). Das Skript schreibt nur diese Werte; ältere Tickets mit `aufgenommen`, `später`, `erledigt`, `abgelehnt` gelten gleich. Setzt du einen Status von Hand, nimmst du den englischen Wert |
 | aktive Version | die Version des Bausteins in der Kette des Projekts der Session; `ticket.py try` bestimmt sie |
-| wirksam | ein Ticket im Postfach der eigenen Vault-Root mit `type: improvement`, ohne `status` oder mit `aufgenommen` bzw. `später`, dessen `version` genau gleich der aktiven Version seines `package` ist; eine Vorabkennung wie `-rc1` gehört zur Version |
+| wirksam | ein Ticket im Postfach der eigenen Vault-Root mit `type: improvement`, ohne `status` oder mit `collected` bzw. `deferred`, dessen `version` genau gleich der aktiven Version seines `package` ist; eine Vorabkennung wie `-rc1` gehört zur Version |
 | hinfällig | ein Ticket wie *wirksam*, aber mit anderer `version` oder ohne `version` |
 | Sync anbieten | nur, wenn der Block `<aibos-workspace>` deines Master-Kontexts `sync: auto` oder `sync: manual` nennt und der Name des Projekts der Session nicht `P-Probe-` enthält. Dann fragst du, ob du `/aibos-sync` für die Vault-Root aufrufen sollst, und tust es nur nach Ja. In einem Testprojekt bietest du keinen Sync an und kündigst keinen an |
 
@@ -121,7 +122,7 @@ Der Aufruf gilt als Auftrag (*Grenzen*, 6).
 | C2 | `aibos --context --assignment "<projekt>"` gibt eine Zeile `assistant=<name>` aus, mit `<name>` ≠ `none` | „Diesem Projekt ist kein Assistent zugeordnet.“ |
 | C3 | Es gibt mindestens ein `<projekt>/@Package/<paket>/manifest.yaml`; mit `<paket>` genau dieses | „Hier liegt kein Paket-Repo unter `@Package/`.“ bzw. „Unter `@Package/` liegt kein Paket <paket>.“ |
 
-**Lauf:** ein Aufruf des Skripts (*Skript*): `python3 -I <ordner>/ticket.py collect --project "<projekt>"`, mit `<paket>` dazu `--package <paket>`. Das Skript liest die Workspace-Liste über `aibos --workspaces --json`, sammelt die offenen Tickets an die Pakete aus allen Postfächern, markiert sie mit `status: aufgenommen` und `collected` und legt Kopien in der Mappe `@/@!Ticket/` des Projekts an. Exit 2 heißt Aufruf falsch, Exit 3 Workspace-Liste nicht lesbar: Sag dann die Meldung des Skripts und schreib nichts selbst.
+**Lauf:** ein Aufruf des Skripts (*Skript*): `python3 -I <ordner>/ticket.py collect --project "<projekt>"`, mit `<paket>` dazu `--package <paket>`. Das Skript liest die Workspace-Liste über `aibos --workspaces --json`, sammelt die offenen Tickets an die Pakete aus allen Postfächern, markiert sie mit `status: collected` und `collected` und legt Kopien in der Mappe `@/@!Ticket/` des Projekts an. Exit 2 heißt Aufruf falsch, Exit 3 Workspace-Liste nicht lesbar: Sag dann die Meldung des Skripts und schreib nichts selbst.
 
 **Bericht** im Chat, aus der Ausgabe des Skripts übernommen, Zahlen nicht geschätzt:
 
@@ -137,7 +138,7 @@ Danach nennst du `/ticket overview` als nächsten Schritt und bietest den Sync f
 
 Liest nur. Prüfung C1 wie bei `collect`. Ein Aufruf: `python3 -I <ordner>/ticket.py overview --project "<projekt>"`, mit `--type <typ>` dazu. Gib die Ausgabe des Skripts unverändert als Codeblock wieder und schreib darunter einen Satz mit der Zahl aus `Result`.
 
-Gezeigt werden die Kopien in der Mappe `@/@!Ticket/` mit `status: aufgenommen`, gruppiert nach Workspace und Projekt. Die Werte `erledigt`, `abgelehnt` und `später` setzen der Assistent des Konzeptprojekts oder der User von Hand in der Kopie; solche Kopien zeigt `overview` nicht mehr.
+Gezeigt werden die Kopien in der Mappe `@/@!Ticket/` mit `status: collected`, gruppiert nach Workspace und Projekt. Die Werte `done`, `rejected` und `deferred` setzen der Assistent des Konzeptprojekts oder der User von Hand in der Kopie; solche Kopien zeigt `overview` nicht mehr.
 
 ## /ticket try [<paket oder name>]
 
